@@ -31,5 +31,15 @@ jobs:
           pip install -r requirements.txt
 
       - name: Ejecutar ANIMAX
+        env:
+          DURACION: ${{ inputs.duracion }}
         run: |
           python main.py
+
+      - name: Guardar video para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-animax
+          path: videos/animax_corazon.mp4
+          if-no-files-found: error
+          retention-days: 7
