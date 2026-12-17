@@ -1,5 +1,5 @@
 
-name: ANIMAX STUDIO - Render 3D
+name: ANIMAX STUDIO - Renderizado 3D
 
 on:
   workflow_dispatch:
@@ -21,15 +21,23 @@ jobs:
         run: |
           blender --version
 
-      - name: Renderizar escena 3D
+      - name: Preparar carpeta
         run: |
           mkdir -p videos
+
+      - name: Renderizar escena 3D
+        run: |
           blender -b -P escena_blender.py
+
+      - name: Comprobar imagen
+        run: |
+          ls -lh videos/
+          test -s videos/animax_prueba.png
 
       - name: Guardar imagen renderizada
         uses: actions/upload-artifact@v4
         with:
           name: animax-render-3d
-          path: /tmp/animax_prueba.png
+          path: videos/animax_prueba.png
           if-no-files-found: error
           retention-days: 7
