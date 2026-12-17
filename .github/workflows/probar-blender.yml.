@@ -2,6 +2,9 @@ name: ANIMAX STUDIO - Prueba Blender
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - principal
 
 jobs:
   probar:
