@@ -12,10 +12,10 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Instalar Blender
+      - name: Instalar Blender y dependencias
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender libegl1 libgl1
 
       - name: Comprobar Blender
         run: |
