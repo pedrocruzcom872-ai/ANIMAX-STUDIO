@@ -1,1 +1,21 @@
+name: ANIMAX STUDIO - Prueba Blender
 
+on:
+  workflow_dispatch:
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Comprobar Blender
+        run: |
+          blender --version
