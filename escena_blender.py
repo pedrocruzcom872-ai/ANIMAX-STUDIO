@@ -4,12 +4,12 @@ import math
 import os
 
 # =====================================
-# ANIMAX STUDIO - CORAZON 3D
+# ANIMAX STUDIO - CORAZON ORGANICO 3D
 # =====================================
 
 os.makedirs("videos", exist_ok=True)
 
-# Limpiar escena
+# LIMPIAR ESCENA
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 
@@ -17,111 +17,109 @@ scene = bpy.context.scene
 scene.render.engine = 'BLENDER_EEVEE'
 scene.eevee.taa_render_samples = 64
 
-# Resolucion y calidad
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 100
 scene.render.fps = 24
+scene.view_settings.view_transform = 'AgX'
 
-# Fondo oscuro cinematografico
+# =====================================
+# FONDO
+# =====================================
+
 world = bpy.data.worlds.new("Fondo_ANIMAX")
 scene.world = world
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (
-    0.003, 0.006, 0.02, 1
-)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.3
 
-# Color
-scene.view_settings.view_transform = 'AgX'
+background = world.node_tree.nodes["Background"]
+background.inputs["Color"].default_value = (
+    0.002, 0.004, 0.015, 1
+)
+background.inputs["Strength"].default_value = 0.25
 
 # =====================================
 # MATERIALES
 # =====================================
 
-def crear_material(nombre, color, metalico=0.0, rugosidad=0.35):
-    material = bpy.data.materials.new(nombre)
-    material.diffuse_color = (*color, 1)
-    material.use_nodes = True
+def crear_material(nombre, color, rugosidad=0.32, metalico=0.0):
+    mat = bpy.data.materials.new(nombre)
+    mat.diffuse_color = (*color, 1)
+    mat.use_nodes = True
 
-    principled = material.node_tree.nodes.get("Principled BSDF")
-    principled.inputs["Base Color"].default_value = (*color, 1)
-    principled.inputs["Metallic"].default_value = metalico
-    principled.inputs["Roughness"].default_value = rugosidad
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (*color, 1)
+    shader.inputs["Roughness"].default_value = rugosidad
+    shader.inputs["Metallic"].default_value = metalico
 
-    return material
+    return mat
 
 rojo = crear_material(
-    "Rojo organico",
-    (0.55, 0.008, 0.025),
-    0.05,
-    0.28
+    "Tejido cardiaco rojo",
+    (0.38, 0.012, 0.035),
+    0.3
 )
 
 rojo_claro = crear_material(
-    "Arterias rojas",
-    (0.8, 0.025, 0.035),
-    0.0,
-    0.3
+    "Arterias",
+    (0.75, 0.025, 0.04),
+    0.25
 )
 
 azul = crear_material(
-    "Venas azules",
-    (0.015, 0.12, 0.55),
-    0.05,
-    0.3
+    "Venas",
+    (0.015, 0.10, 0.55),
+    0.25
 )
 
 # =====================================
-# CUERPO DEL CORAZON
+# CUERPO ORGANICO DEL CORAZON
 # =====================================
 
-curva = bpy.data.curves.new(
-    "Forma del corazon",
-    type='CURVE'
-)
-curva.dimensions = '2D'
-curva.fill_mode = 'BOTH'
-curva.extrude = 0.22
-curva.bevel_depth = 0.065
-curva.bevel_resolution = 5
-curva.resolution_u = 24
-
-spline = curva.splines.new('POLY')
-cantidad = 160
-spline.points.add(cantidad - 1)
-
-for i in range(cantidad):
-    t = 2 * math.pi * i / cantidad
-
-    x = 16 * math.sin(t) ** 3
-    y = (
-        13 * math.cos(t)
-        - 5 * math.cos(2 * t)
-        - 2 * math.cos(3 * t)
-        - math.cos(4 * t)
-    )
-
-    spline.points[i].co = (
-        x * 0.075,
-        y * 0.075,
-        0,
-        1
-    )
-
-spline.use_cyclic_u = True
+meta = bpy.data.metaballs.new("Superficie_Cardiaca")
+meta.resolution = 0.07
+meta.render_resolution = 0.035
+meta.threshold = 0.62
 
 corazon = bpy.data.objects.new(
-    "Corazon_ANIMAX_3D",
-    curva
+    "Corazon_Organico_ANIMAX",
+    meta
 )
 bpy.context.collection.objects.link(corazon)
 
-corazon.rotation_euler[0] = math.radians(90)
-corazon.data.materials.append(rojo)
+def agregar_masa(x, y, z, sx, sy, sz):
+    elemento = meta.elements.new()
+    elemento.type = 'ELLIPSOID'
+    elemento.co = (x, y, z)
+    elemento.size_x = sx
+    elemento.size_y = sy
+    elemento.size_z = sz
+
+# Ventrículos
+agregar_masa(-0.38, 0, -0.12, 0.78, 0.48, 0.88)
+agregar_masa(0.35, 0, -0.08, 0.70, 0.45, 0.82)
+
+# Parte superior del corazón
+agregar_masa(-0.38, 0, 0.58, 0.53, 0.40, 0.52)
+agregar_masa(0.34, 0, 0.60, 0.50, 0.40, 0.49)
+
+# Punta inferior
+agregar_masa(-0.03, 0, -0.72, 0.43, 0.39, 0.64)
+
+meta.materials.append(rojo)
+
+# Convertir superficie a malla
+bpy.context.view_layer.objects.active = corazon
+corazon.select_set(True)
+bpy.ops.object.convert(target='MESH')
+
+corazon = bpy.context.object
+corazon.name = "Corazon_Organico_ANIMAX"
+
+for cara in corazon.data.polygons:
+    cara.use_smooth = True
 
 # =====================================
-# VASOS SANGUINEOS
+# TUBOS Y VASOS SANGUINEOS
 # =====================================
 
 def crear_vaso(nombre, puntos, material, grosor):
@@ -147,68 +145,106 @@ def crear_vaso(nombre, puntos, material, grosor):
 
     return objeto
 
-# Arco arterial
+# AORTA
 crear_vaso(
-    "Arteria principal",
+    "Aorta",
     [
-        (-0.22, -0.34, 0.88),
-        (-0.25, -0.34, 1.25),
-        (0.0, -0.34, 1.42),
-        (0.28, -0.34, 1.32),
-        (0.32, -0.34, 0.98)
+        (-0.22, -0.30, 0.65),
+        (-0.28, -0.30, 1.15),
+        (-0.10, -0.30, 1.48),
+        (0.25, -0.30, 1.50),
+        (0.45, -0.30, 1.25)
     ],
     rojo_claro,
-    0.105
+    0.14
 )
 
-# Ramificaciones arteriales
+# RAMAS DE LA AORTA
 crear_vaso(
-    "Rama arterial izquierda",
+    "Rama_Aortica_1",
     [
-        (-0.15, -0.34, 1.22),
-        (-0.42, -0.34, 1.52),
-        (-0.58, -0.34, 1.62)
+        (-0.16, -0.30, 1.32),
+        (-0.28, -0.30, 1.65),
+        (-0.30, -0.30, 1.85)
     ],
     rojo_claro,
-    0.065
+    0.075
 )
 
 crear_vaso(
-    "Rama arterial derecha",
+    "Rama_Aortica_2",
     [
-        (0.12, -0.34, 1.28),
-        (0.42, -0.34, 1.52),
-        (0.55, -0.34, 1.58)
+        (0.03, -0.30, 1.45),
+        (0.04, -0.30, 1.75),
+        (0.08, -0.30, 1.91)
     ],
     rojo_claro,
-    0.065
+    0.075
 )
 
-# Vena azul
 crear_vaso(
-    "Vena principal",
+    "Rama_Aortica_3",
     [
-        (0.55, -0.32, 1.55),
-        (0.62, -0.32, 1.25),
-        (0.48, -0.32, 0.95)
+        (0.23, -0.30, 1.42),
+        (0.35, -0.30, 1.70),
+        (0.40, -0.30, 1.82)
+    ],
+    rojo_claro,
+    0.075
+)
+
+# ARTERIA PULMONAR
+crear_vaso(
+    "Arteria_Pulmonar",
+    [
+        (0.18, -0.48, 0.78),
+        (0.38, -0.48, 1.12),
+        (0.65, -0.48, 1.30),
+        (0.88, -0.48, 1.22)
     ],
     azul,
-    0.085
+    0.12
+)
+
+# VENAS PRINCIPALES
+crear_vaso(
+    "Vena_Cava_Superior",
+    [
+        (0.62, -0.36, 1.25),
+        (0.80, -0.36, 0.92),
+        (0.72, -0.36, 0.60)
+    ],
+    azul,
+    0.11
+)
+
+crear_vaso(
+    "Vena_Cava_Inferior",
+    [
+        (0.72, -0.36, -0.48),
+        (0.82, -0.36, -0.12),
+        (0.72, -0.36, 0.35)
+    ],
+    azul,
+    0.10
 )
 
 # =====================================
 # CAMARA
 # =====================================
 
-bpy.ops.object.camera_add(location=(0, -7, 0.15))
+bpy.ops.object.camera_add(location=(0, -8, 0.25))
+
 camera = bpy.context.object
 camera.name = "Camara_ANIMAX"
-camera.data.lens = 52
-camera.rotation_euler = (
-    math.radians(90),
-    0,
-    0
-)
+camera.data.lens = 48
+
+objetivo = bpy.mathutils.Vector((0, 0, 0.15))
+direccion = objetivo - camera.location
+camera.rotation_euler = direccion.to_track_quat(
+    '-Z', 'Y'
+).to_euler()
+
 scene.camera = camera
 
 # =====================================
@@ -228,37 +264,37 @@ def crear_luz(nombre, ubicacion, energia, color, tamano):
     luz.data.shape = 'DISK'
     luz.data.size = tamano
 
-    direccion = -luz.location
+    direccion = bpy.mathutils.Vector((0, 0, 0)) - luz.location
     luz.rotation_euler = direccion.to_track_quat(
         '-Z', 'Y'
     ).to_euler()
 
 crear_luz(
-    "Luz principal",
+    "Luz_Principal",
     (-3, -4, 4),
-    650,
-    (1.0, 0.65, 0.65),
+    700,
+    (1.0, 0.65, 0.60),
     4
 )
 
 crear_luz(
-    "Luz azul",
-    (3, -2, 1),
-    500,
+    "Luz_Azul",
+    (3, -3, 1),
+    550,
     (0.08, 0.25, 1.0),
     3
 )
 
 crear_luz(
-    "Luz de contorno",
+    "Luz_Trasera",
     (0, 2, 3),
     900,
-    (1.0, 0.03, 0.04),
+    (1.0, 0.04, 0.08),
     3
 )
 
 # =====================================
-# RENDER
+# RENDER FINAL
 # =====================================
 
 scene.render.image_settings.file_format = 'PNG'
@@ -266,15 +302,13 @@ scene.render.filepath = os.path.abspath(
     "videos/animax_prueba.png"
 )
 
-scene.camera.data.lens = 52
-
 bpy.ops.render.render(write_still=True)
 
 if not os.path.exists(scene.render.filepath):
     raise FileNotFoundError(
-        "ANIMAX: No se encontro la imagen"
+        "ANIMAX: No se encontro la imagen renderizada"
     )
 
-print("ANIMAX STUDIO: CORAZON 3D COMPLETADO")
+print("ANIMAX STUDIO: CORAZON ORGANICO COMPLETADO")
 print("Imagen:", scene.render.filepath)
 print("Tamano:", os.path.getsize(scene.render.filepath))
