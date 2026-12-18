@@ -1,6 +1,7 @@
 
 import bpy
 import math
+import mathutils
 import os
 
 # =====================================
@@ -239,7 +240,7 @@ camera = bpy.context.object
 camera.name = "Camara_ANIMAX"
 camera.data.lens = 48
 
-objetivo = bpy.mathutils.Vector((0, 0, 0.15))
+objetivo = mathutils.Vector((0, 0, 0.15))
 direccion = objetivo - camera.location
 camera.rotation_euler = direccion.to_track_quat(
     '-Z', 'Y'
@@ -264,7 +265,7 @@ def crear_luz(nombre, ubicacion, energia, color, tamano):
     luz.data.shape = 'DISK'
     luz.data.size = tamano
 
-    direccion = bpy.mathutils.Vector((0, 0, 0)) - luz.location
+    direccion = mathutils.Vector((0, 0, 0)) - luz.location
     luz.rotation_euler = direccion.to_track_quat(
         '-Z', 'Y'
     ).to_euler()
