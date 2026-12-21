@@ -244,6 +244,7 @@ print("ANIMAX: SISTEMA DE LATIDOS CREADO")
 # CONFIGURACION FINAL
 # ==========================================
 
+scene.render.image_settings.media_type = 'VIDEO'
 scene.render.image_settings.file_format = 'FFMPEG'
 scene.render.ffmpeg.format = 'MPEG4'
 scene.render.ffmpeg.codec = 'H264'
