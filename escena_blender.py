@@ -138,7 +138,7 @@ camera = bpy.context.object
 camera.name = "Camara_ANIMAX"
 
 camera.data.type = 'ORTHO'
-camera.data.ortho_scale = 5.0
+camera.data.ortho_scale = 6.0
 
 objetivo = mathutils.Vector((0, 0, 0))
 direccion = objetivo - camera.location
