@@ -193,23 +193,73 @@ luz_area(
     3
 )
 
+
+# ==========================================
+# ANIMACION - LATIDO DEL CORAZON
+# ==========================================
+
+# Crear controlador central
+bpy.ops.object.empty_add(
+    type='PLAIN_AXES',
+    location=(0, 0, 0)
+)
+
+control_corazon = bpy.context.object
+control_corazon.name = "Control_Latido_ANIMAX"
+
+# Agrupar las piezas del corazón conservando su posición
+for objeto in mallas:
+    matriz_original = objeto.matrix_world.copy()
+    objeto.parent = control_corazon
+    objeto.matrix_world = matriz_original
+
+# Duración de la animación
+scene.frame_start = 1
+scene.frame_end = 48
+scene.render.fps = 24
+
+# Movimiento de contracción y expansión
+latidos = [
+    (1,  1.00),
+    (5,  1.045),
+    (9,  1.00),
+    (14, 1.025),
+    (20, 1.00),
+    (48, 1.00)
+]
+
+for frame, escala in latidos:
+    control_corazon.scale = (escala, escala, escala)
+    control_corazon.keyframe_insert(
+        data_path="scale",
+        frame=frame
+    )
+
+# Suavizar los movimientos
+
+print("ANIMAX: SISTEMA DE LATIDOS CREADO")
+
+
 # ==========================================
 # CONFIGURACION FINAL
 # ==========================================
 
-scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.file_format = 'FFMPEG'
+scene.render.ffmpeg.format = 'MPEG4'
+scene.render.ffmpeg.codec = 'H264'
+scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
 
 scene.render.filepath = os.path.abspath(
-    "videos/animax_prueba.png"
+    "videos/animax_corazon.mp4"
 )
 
-bpy.ops.render.render(write_still=True)
+bpy.ops.render.render(animation=True)
 
 if not os.path.exists(scene.render.filepath):
     raise FileNotFoundError(
-        "No se genero el render de ANIMAX STUDIO."
+        "No se genero el video MP4 de ANIMAX STUDIO."
     )
 
 print("ANIMAX STUDIO: CORAZON 3D REAL RENDERIZADO")
-print("Imagen:", scene.render.filepath)
+print("Video MP4:", scene.render.filepath)
 print("Tamano:", os.path.getsize(scene.render.filepath))
