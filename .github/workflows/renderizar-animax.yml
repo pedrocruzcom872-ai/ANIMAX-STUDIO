@@ -29,19 +29,19 @@ jobs:
         run: |
           mkdir -p videos
 
-      - name: Renderizar escena 3D
+      - name: Renderizar animacion 3D
         run: |
           blender -b -P escena_blender.py
 
-      - name: Comprobar imagen
+      - name: Comprobar video MP4
         run: |
           ls -lh videos/
-          test -s videos/animax_prueba.png
+          test -s videos/animax_corazon.mp4
 
-      - name: Guardar imagen renderizada
+      - name: Guardar video renderizado
         uses: actions/upload-artifact@v4
         with:
-          name: animax-render-3d
-          path: videos/animax_prueba.png
+          name: animax-corazon-3d
+          path: videos/animax_corazon.mp4
           if-no-files-found: error
           retention-days: 7
