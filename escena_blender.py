@@ -1,4 +1,3 @@
-
 import bpy
 import math
 import mathutils
@@ -31,7 +30,9 @@ if not os.path.exists(modelo_path):
         headers={"User-Agent": "ANIMAX-STUDIO"}
     )
 
-    with urllib.request.urlopen(solicitud, timeout=180) as respuesta:
+    with urllib.request.urlopen(
+        solicitud, timeout=180
+    ) as respuesta:
         with open(modelo_path, "wb") as archivo:
             archivo.write(respuesta.read())
 
@@ -49,12 +50,18 @@ bpy.ops.object.delete(use_global=False)
 
 scene = bpy.context.scene
 
-scene.render.engine = 'BLENDER_EEVEE'
-scene.eevee.taa_render_samples = 128
+try:
+    scene.render.engine = 'BLENDER_EEVEE_NEXT'
+except Exception:
+    scene.render.engine = 'BLENDER_EEVEE'
 
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 100
+
+if hasattr(scene, "eevee"):
+    if hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 64
 
 scene.view_settings.view_transform = 'AgX'
 
@@ -66,11 +73,15 @@ world = bpy.data.worlds.new("ANIMAX_Fondo")
 scene.world = world
 world.use_nodes = True
 
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (
+world.node_tree.nodes["Background"].inputs[
+    "Color"
+].default_value = (
     0.002, 0.004, 0.012, 1
 )
 
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.3
+world.node_tree.nodes["Background"].inputs[
+    "Strength"
+].default_value = 0.3
 
 # ==========================================
 # IMPORTAR CORAZON GLB
@@ -91,7 +102,9 @@ mallas = [
 ]
 
 if not mallas:
-    raise RuntimeError("No se encontraron mallas en human-heart.glb.")
+    raise RuntimeError(
+        "No se encontraron mallas en human-heart.glb."
+    )
 
 # ==========================================
 # CENTRAR Y AJUSTAR EL MODELO
@@ -101,7 +114,9 @@ puntos = []
 
 for objeto in mallas:
     for esquina in objeto.bound_box:
-        puntos.append(objeto.matrix_world @ mathutils.Vector(esquina))
+        puntos.append(
+            objeto.matrix_world @ mathutils.Vector(esquina)
+        )
 
 minimo = mathutils.Vector((
     min(p.x for p in puntos),
@@ -117,17 +132,33 @@ maximo = mathutils.Vector((
 
 centro = (minimo + maximo) / 2
 dimensiones = maximo - minimo
-
 tamano = max(dimensiones)
 
 if tamano <= 0:
-    raise RuntimeError("El modelo tiene dimensiones invalidas.")
+    raise RuntimeError(
+        "El modelo tiene dimensiones invalidas."
+    )
 
 escala = 3.0 / tamano
 
-for objeto in mallas:
-    objeto.location = (objeto.location - centro) * escala
-    objeto.scale *= escala
+# Transformar las raices para conservar la jerarquia GLB.
+
+transformacion = (
+    mathutils.Matrix.Scale(escala, 4)
+    @ mathutils.Matrix.Translation(-centro)
+)
+
+raices = [
+    objeto for objeto in importados
+    if objeto.parent not in importados
+]
+
+for objeto in raices:
+    objeto.matrix_world = (
+        transformacion @ objeto.matrix_world
+    )
+
+bpy.context.view_layer.update()
 
 # ==========================================
 # CAMARA AUTOMATICA
@@ -150,11 +181,50 @@ camera.rotation_euler = direccion.to_track_quat(
 scene.camera = camera
 
 # ==========================================
+# ORBITA Y ZOOM CINEMATOGRAFICO
+# ==========================================
+
+for frame, angulo, zoom in [
+    (1, -12, 6.0),
+    (24, 0, 5.8),
+    (48, 12, 5.6)
+]:
+    angulo_rad = math.radians(angulo)
+
+    camera.location = (
+        9 * math.sin(angulo_rad),
+        -9 * math.cos(angulo_rad),
+        1
+    )
+
+    direccion = objetivo - camera.location
+
+    camera.rotation_euler = direccion.to_track_quat(
+        '-Z', 'Y'
+    ).to_euler()
+
+    camera.data.ortho_scale = zoom
+
+    camera.keyframe_insert(
+        data_path="location", frame=frame
+    )
+
+    camera.keyframe_insert(
+        data_path="rotation_euler", frame=frame
+    )
+
+    camera.data.keyframe_insert(
+        data_path="ortho_scale", frame=frame
+    )
+
+# ==========================================
 # ILUMINACION CINEMATOGRAFICA
 # ==========================================
 
 def luz_area(nombre, ubicacion, energia, color, tamano):
-    bpy.ops.object.light_add(type='AREA', location=ubicacion)
+    bpy.ops.object.light_add(
+        type='AREA', location=ubicacion
+    )
 
     luz = bpy.context.object
     luz.name = nombre
@@ -193,49 +263,52 @@ luz_area(
     3
 )
 
-
 # ==========================================
 # ANIMACION - LATIDO DEL CORAZON
 # ==========================================
 
-# Duracion de la animacion
 scene.frame_start = 1
 scene.frame_end = 48
 scene.render.fps = 24
 
-# Intensidad del latido
+# Dos ciclos de latido en dos segundos.
+
 latidos = [
-    (1,  0.000),
-    (5,  0.045),
-    (9,  0.000),
-    (14, 0.025),
-    (20, 0.000),
-    (48, 0.000)
+    (1, 0.0),
+    (4, 1.0),
+    (7, 0.15),
+    (10, 0.55),
+    (14, 0.0),
+    (24, 0.0),
+    (28, 1.0),
+    (31, 0.15),
+    (34, 0.55),
+    (38, 0.0),
+    (48, 0.0)
 ]
 
-# Calcular la altura de referencia
-altura_minima = min(
-    (obj.matrix_world @ mathutils.Vector(v)).z
-    for obj in mallas
-    for v in obj.bound_box
-)
+puntos = []
 
-altura_maxima = max(
-    (obj.matrix_world @ mathutils.Vector(v)).z
-    for obj in mallas
-    for v in obj.bound_box
-)
+for objeto in mallas:
+    for esquina in objeto.bound_box:
+        puntos.append(
+            objeto.matrix_world @ mathutils.Vector(esquina)
+        )
 
+altura_minima = min(p.z for p in puntos)
+altura_maxima = max(p.z for p in puntos)
 altura_total = altura_maxima - altura_minima
 
-# Preparar deformacion localizada
 for objeto in mallas:
 
     if objeto.data.users > 1:
         objeto.data = objeto.data.copy()
 
     if objeto.data.shape_keys:
-        print("ANIMAX: Malla con formas existentes:", objeto.name)
+        print(
+            "ANIMAX: Malla con formas existentes:",
+            objeto.name
+        )
         continue
 
     objeto.shape_key_add(name="Base_ANIMAX")
@@ -258,22 +331,18 @@ for objeto in mallas:
         else:
             altura = 0.0
 
-        # Mayor movimiento en la parte inferior
         peso = max(0.0, min(1.0, 1.0 - altura))
         peso = peso * peso
 
-        # Contraer lateralmente y elevar ligeramente
         posicion.x *= 1.0 - 0.06 * peso
         posicion.y *= 1.0 - 0.06 * peso
-
         posicion.z += altura_total * 0.025 * peso
 
         vertice.co = inversa @ posicion
 
-    # Animar la contraccion
     for frame, intensidad in latidos:
 
-        contraccion.value = intensidad / 0.045
+        contraccion.value = intensidad
 
         contraccion.keyframe_insert(
             data_path="value",
@@ -284,26 +353,25 @@ scene.frame_set(1)
 
 print("ANIMAX: CONTRACCION LOCALIZADA CREADA")
 
-
 # ==========================================
-# CONFIGURACION FINAL - PRUEBA RAPIDA
+# CONFIGURACION FINAL - VIDEO MP4
 # ==========================================
 
-scene.render.image_settings.media_type = 'IMAGE'
-scene.render.image_settings.file_format = 'PNG'
+scene.render.resolution_percentage = 100
 
-scene.render.resolution_percentage = 25
-scene.eevee.taa_render_samples = 16
+scene.render.image_settings.file_format = 'FFMPEG'
 
-for frame in (1, 5):
-    scene.frame_set(frame)
+scene.render.ffmpeg.format = 'MPEG4'
+scene.render.ffmpeg.codec = 'H264'
+scene.render.ffmpeg.constant_rate_factor = 'HIGH'
+scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
 
-    scene.render.filepath = os.path.abspath(
-        f"videos/prueba_latido_{frame}.png"
-    )
+scene.render.filepath = os.path.abspath(
+    "videos/ANIMAX_corazon_cinematico.mp4"
+)
 
-    bpy.ops.render.render(write_still=True)
+print("ANIMAX: INICIANDO RENDER COMPLETO")
 
-    print("ANIMAX: Imagen creada:", scene.render.filepath)
+bpy.ops.render.render(animation=True)
 
-print("ANIMAX: PRUEBA RAPIDA TERMINADA")
+print("ANIMAX: VIDEO TERMINADO")
