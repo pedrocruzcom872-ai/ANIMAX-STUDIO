@@ -396,6 +396,22 @@ for objeto in mallas:
 # CONFIGURACION FINAL - VIDEO MP4
 # ==========================================
 
+import sys
+
+if "--prueba" in sys.argv:
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.resolution_percentage = 25
+
+    for frame in (1, 80, 168, 230):
+        scene.frame_set(frame)
+        scene.render.filepath = os.path.abspath(
+            f"videos/prueba_{frame:03d}.png"
+        )
+        bpy.ops.render.render(write_still=True)
+
+    print("ANIMAX: PRUEBA TERMINADA")
+    sys.exit(0)
+
 scene.frame_set(1)
 
 scene.render.image_settings.file_format = 'FFMPEG'
