@@ -198,46 +198,91 @@ luz_area(
 # ANIMACION - LATIDO DEL CORAZON
 # ==========================================
 
-# Crear controlador central
-bpy.ops.object.empty_add(
-    type='PLAIN_AXES',
-    location=(0, 0, 0)
-)
-
-control_corazon = bpy.context.object
-control_corazon.name = "Control_Latido_ANIMAX"
-
-# Agrupar las piezas del corazón conservando su posición
-for objeto in mallas:
-    matriz_original = objeto.matrix_world.copy()
-    objeto.parent = control_corazon
-    objeto.matrix_world = matriz_original
-
-# Duración de la animación
+# Duracion de la animacion
 scene.frame_start = 1
 scene.frame_end = 48
 scene.render.fps = 24
 
-# Movimiento de contracción y expansión
+# Intensidad del latido
 latidos = [
-    (1,  1.00),
-    (5,  1.045),
-    (9,  1.00),
-    (14, 1.025),
-    (20, 1.00),
-    (48, 1.00)
+    (1,  0.000),
+    (5,  0.045),
+    (9,  0.000),
+    (14, 0.025),
+    (20, 0.000),
+    (48, 0.000)
 ]
 
-for frame, escala in latidos:
-    control_corazon.scale = (escala, escala, escala)
-    control_corazon.keyframe_insert(
-        data_path="scale",
-        frame=frame
+# Calcular la altura de referencia
+altura_minima = min(
+    (obj.matrix_world @ mathutils.Vector(v)).z
+    for obj in mallas
+    for v in obj.bound_box
+)
+
+altura_maxima = max(
+    (obj.matrix_world @ mathutils.Vector(v)).z
+    for obj in mallas
+    for v in obj.bound_box
+)
+
+altura_total = altura_maxima - altura_minima
+
+# Preparar deformacion localizada
+for objeto in mallas:
+
+    if objeto.data.users > 1:
+        objeto.data = objeto.data.copy()
+
+    if objeto.data.shape_keys:
+        print("ANIMAX: Malla con formas existentes:", objeto.name)
+        continue
+
+    objeto.shape_key_add(name="Base_ANIMAX")
+
+    contraccion = objeto.shape_key_add(
+        name="Contraccion_ANIMAX"
     )
 
-# Suavizar los movimientos
+    matriz = objeto.matrix_world.copy()
+    inversa = matriz.inverted()
 
-print("ANIMAX: SISTEMA DE LATIDOS CREADO")
+    for vertice in contraccion.data:
+
+        posicion = matriz @ vertice.co
+
+        if altura_total > 0:
+            altura = (
+                posicion.z - altura_minima
+            ) / altura_total
+        else:
+            altura = 0.0
+
+        # Mayor movimiento en la parte inferior
+        peso = max(0.0, min(1.0, 1.0 - altura))
+        peso = peso * peso
+
+        # Contraer lateralmente y elevar ligeramente
+        posicion.x *= 1.0 - 0.06 * peso
+        posicion.y *= 1.0 - 0.06 * peso
+
+        posicion.z += altura_total * 0.025 * peso
+
+        vertice.co = inversa @ posicion
+
+    # Animar la contraccion
+    for frame, intensidad in latidos:
+
+        contraccion.value = intensidad / 0.045
+
+        contraccion.keyframe_insert(
+            data_path="value",
+            frame=frame
+        )
+
+scene.frame_set(1)
+
+print("ANIMAX: CONTRACCION LOCALIZADA CREADA")
 
 
 # ==========================================
