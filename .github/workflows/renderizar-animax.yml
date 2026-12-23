@@ -6,6 +6,7 @@ on:
 jobs:
   renderizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - name: Descargar proyecto
@@ -28,20 +29,19 @@ jobs:
         run: |
           mkdir -p videos
 
-      - name: Renderizar prueba rapida
+      - name: Renderizar video completo
         run: |
-          blender -b -t 2 -P escena_blender.py
+          blender -b -t 2 --python-exit-code 1 -P escena_blender.py
 
-      - name: Comprobar imagenes
+      - name: Comprobar video MP4
         run: |
           ls -lh videos/
-          test -s videos/prueba_latido_1.png
-          test -s videos/prueba_latido_5.png
+          test -s videos/ANIMAX_corazon_cinematico.mp4
 
-      - name: Guardar imagenes de prueba
+      - name: Guardar video terminado
         uses: actions/upload-artifact@v4
         with:
-          name: animax-prueba-latido
-          path: videos/prueba_latido_*.png
+          name: ANIMAX-corazon-cinematico
+          path: videos/ANIMAX_corazon_cinematico.mp4
           if-no-files-found: error
           retention-days: 7
