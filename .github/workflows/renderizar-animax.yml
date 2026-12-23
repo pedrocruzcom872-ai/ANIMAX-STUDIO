@@ -1,4 +1,3 @@
-
 name: ANIMAX STUDIO - Renderizado 3D
 
 on:
@@ -29,19 +28,20 @@ jobs:
         run: |
           mkdir -p videos
 
-      - name: Renderizar animacion 3D
+      - name: Renderizar prueba rapida
         run: |
-          blender -b -P escena_blender.py
+          blender -b -t 2 -P escena_blender.py
 
-      - name: Comprobar video MP4
+      - name: Comprobar imagenes
         run: |
           ls -lh videos/
-          test -s videos/animax_corazon.mp4
+          test -s videos/prueba_latido_1.png
+          test -s videos/prueba_latido_5.png
 
-      - name: Guardar video renderizado
+      - name: Guardar imagenes de prueba
         uses: actions/upload-artifact@v4
         with:
-          name: animax-corazon-3d
-          path: videos/animax_corazon.mp4
+          name: animax-prueba-latido
+          path: videos/prueba_latido_*.png
           if-no-files-found: error
           retention-days: 7
