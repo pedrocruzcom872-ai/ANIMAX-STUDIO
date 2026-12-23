@@ -2,6 +2,15 @@ name: ANIMAX STUDIO - Renderizado 3D
 
 on:
   workflow_dispatch:
+    inputs:
+      modo:
+        description: "Tipo de render"
+        required: true
+        default: prueba
+        type: choice
+        options:
+          - prueba
+          - completo
 
 jobs:
   renderizar:
@@ -18,27 +27,47 @@ jobs:
           sudo apt-get install -y blender libegl1 libgl1 python3-numpy
 
       - name: Comprobar Blender
-        run: |
-          blender --version
-
-      - name: Comprobar NumPy
-        run: |
-          blender -b --python-expr "import numpy; print('NumPy:', numpy.__version__)"
+        run: blender --version
 
       - name: Preparar carpeta
+        run: mkdir -p videos
+
+      - name: Renderizar fotogramas de prueba
+        if: ${{ inputs.modo == 'prueba' }}
         run: |
-          mkdir -p videos
+          blender -b -t 2 --python-exit-code 1 -P escena_blender.py -- --prueba
+
+      - name: Comprobar imagenes
+        if: ${{ inputs.modo == 'prueba' }}
+        run: |
+          ls -lh videos/
+          test -s videos/prueba_001.png
+          test -s videos/prueba_080.png
+          test -s videos/prueba_168.png
+          test -s videos/prueba_230.png
+
+      - name: Guardar imagenes de prueba
+        if: ${{ inputs.modo == 'prueba' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-prueba-cinematica
+          path: videos/prueba_*.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Renderizar video completo
+        if: ${{ inputs.modo == 'completo' }}
         run: |
           blender -b -t 2 --python-exit-code 1 -P escena_blender.py
 
       - name: Comprobar video MP4
+        if: ${{ inputs.modo == 'completo' }}
         run: |
           ls -lh videos/
           test -s videos/ANIMAX_corazon_cinematico.mp4
 
       - name: Guardar video terminado
+        if: ${{ inputs.modo == 'completo' }}
         uses: actions/upload-artifact@v4
         with:
           name: ANIMAX-corazon-cinematico
