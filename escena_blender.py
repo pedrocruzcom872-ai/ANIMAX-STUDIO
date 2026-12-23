@@ -286,26 +286,24 @@ print("ANIMAX: CONTRACCION LOCALIZADA CREADA")
 
 
 # ==========================================
-# CONFIGURACION FINAL
+# CONFIGURACION FINAL - PRUEBA RAPIDA
 # ==========================================
 
-scene.render.image_settings.media_type = 'VIDEO'
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
+scene.render.image_settings.media_type = 'IMAGE'
+scene.render.image_settings.file_format = 'PNG'
 
-scene.render.filepath = os.path.abspath(
-    "videos/animax_corazon.mp4"
-)
+scene.render.resolution_percentage = 25
+scene.eevee.taa_render_samples = 16
 
-bpy.ops.render.render(animation=True)
+for frame in (1, 5):
+    scene.frame_set(frame)
 
-if not os.path.exists(scene.render.filepath):
-    raise FileNotFoundError(
-        "No se genero el video MP4 de ANIMAX STUDIO."
+    scene.render.filepath = os.path.abspath(
+        f"videos/prueba_latido_{frame}.png"
     )
 
-print("ANIMAX STUDIO: CORAZON 3D REAL RENDERIZADO")
-print("Video MP4:", scene.render.filepath)
-print("Tamano:", os.path.getsize(scene.render.filepath))
+    bpy.ops.render.render(write_still=True)
+
+    print("ANIMAX: Imagen creada:", scene.render.filepath)
+
+print("ANIMAX: PRUEBA RAPIDA TERMINADA")
