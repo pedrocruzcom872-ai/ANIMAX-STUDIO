@@ -1,15 +1,29 @@
+
 import bpy
 import math
 import mathutils
 import os
+import sys
 import urllib.request
 
-# ==========================================
-# ANIMAX STUDIO - CORAZON CINEMATICO
-# ==========================================
+# ==================================================
+# ANIMAX STUDIO - CORAZON CINEMATICO 3D
+# Version completa
+# ==================================================
 
 os.makedirs("videos", exist_ok=True)
 os.makedirs("assets", exist_ok=True)
+
+ARGUMENTOS = sys.argv[
+    sys.argv.index("--") + 1:
+] if "--" in sys.argv else []
+
+MODO_PRUEBA = "--prueba" in ARGUMENTOS
+MODO_PREVIEW = "--vista-previa" in ARGUMENTOS
+
+# ==================================================
+# MODELO 3D
+# ==================================================
 
 modelo_url = (
     "https://github.com/pedrocruzcom872-ai/"
@@ -19,7 +33,7 @@ modelo_url = (
 modelo_path = os.path.abspath("assets/human-heart.glb")
 
 if not os.path.exists(modelo_path):
-    print("ANIMAX: Descargando modelo anatomico")
+    print("ANIMAX: Descargando modelo anatomico...")
 
     solicitud = urllib.request.Request(
         modelo_url,
@@ -33,11 +47,11 @@ if not os.path.exists(modelo_path):
             archivo.write(respuesta.read())
 
 if os.path.getsize(modelo_path) < 1000000:
-    raise RuntimeError("El modelo 3D parece incompleto.")
+    raise RuntimeError("Modelo 3D incompleto.")
 
-# ==========================================
+# ==================================================
 # LIMPIAR ESCENA
-# ==========================================
+# ==================================================
 
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
@@ -49,13 +63,13 @@ try:
 except Exception:
     scene.render.engine = 'BLENDER_EEVEE'
 
-if hasattr(scene, "eevee"):
-    if hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 64
-
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 100
+
+if hasattr(scene, "eevee"):
+    if hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 64
 
 scene.view_settings.view_transform = 'AgX'
 
@@ -63,9 +77,22 @@ scene.frame_start = 1
 scene.frame_end = 240
 scene.render.fps = 24
 
-# ==========================================
-# FONDO CINEMATOGRAFICO
-# ==========================================
+# ==================================================
+# CALIDAD SEGUN EL MODO
+# ==================================================
+
+if MODO_PRUEBA:
+    scene.render.resolution_percentage = 25
+
+elif MODO_PREVIEW:
+    scene.render.resolution_percentage = 50
+
+else:
+    scene.render.resolution_percentage = 100
+
+# ==================================================
+# FONDO
+# ==================================================
 
 world = bpy.data.worlds.new("ANIMAX_Fondo")
 scene.world = world
@@ -77,39 +104,39 @@ world.node_tree.nodes["Background"].inputs[
 
 world.node_tree.nodes["Background"].inputs[
     "Strength"
-].default_value = 0.3
+].default_value = 0.25
 
-# ==========================================
-# IMPORTAR CORAZON GLB
-# ==========================================
+# ==================================================
+# IMPORTAR MODELO
+# ==================================================
 
-antes = set(bpy.context.scene.objects)
+antes = set(scene.objects)
 
 bpy.ops.import_scene.gltf(filepath=modelo_path)
 
 importados = [
-    objeto for objeto in bpy.context.scene.objects
-    if objeto not in antes
+    obj for obj in scene.objects
+    if obj not in antes
 ]
 
 mallas = [
-    objeto for objeto in importados
-    if objeto.type == 'MESH'
+    obj for obj in importados
+    if obj.type == 'MESH'
 ]
 
 if not mallas:
     raise RuntimeError("No se encontraron mallas.")
 
-# ==========================================
-# CENTRAR Y AJUSTAR EL MODELO
-# ==========================================
+# ==================================================
+# CENTRAR MODELO
+# ==================================================
 
 puntos = []
 
-for objeto in mallas:
-    for esquina in objeto.bound_box:
+for obj in mallas:
+    for esquina in obj.bound_box:
         puntos.append(
-            objeto.matrix_world @ mathutils.Vector(esquina)
+            obj.matrix_world @ mathutils.Vector(esquina)
         )
 
 minimo = mathutils.Vector((
@@ -138,47 +165,66 @@ transformacion = (
 )
 
 raices = [
-    objeto for objeto in importados
-    if objeto.parent not in importados
+    obj for obj in importados
+    if obj.parent not in importados
 ]
 
-for objeto in raices:
-    objeto.matrix_world = (
-        transformacion @ objeto.matrix_world
+for obj in raices:
+    obj.matrix_world = (
+        transformacion @ obj.matrix_world
     )
 
 bpy.context.view_layer.update()
 
-# ==========================================
-# CAMARA CINEMATOGRAFICA
-# ==========================================
+# ==================================================
+# MEDIR CORAZON
+# ==================================================
 
-bpy.ops.object.camera_add(location=(0, -9, 1))
+puntos = []
+
+for obj in mallas:
+    for esquina in obj.bound_box:
+        puntos.append(
+            obj.matrix_world @ mathutils.Vector(esquina)
+        )
+
+min_z = min(p.z for p in puntos)
+max_z = max(p.z for p in puntos)
+altura_total = max_z - min_z
+
+# ==================================================
+# CAMARA CINEMATOGRAFICA
+# ==================================================
+
+bpy.ops.object.camera_add(
+    location=(0, -9, 1)
+)
 
 camera = bpy.context.object
 camera.name = "Camara_ANIMAX"
 camera.data.type = 'ORTHO'
-camera.data.ortho_scale = 6.0
+camera.data.ortho_scale = 5.5
 
 scene.camera = camera
 
 objetivo = mathutils.Vector((0, 0, 0))
 
-# Orbita y acercamiento durante la escena.
+# Orbita gradual con margen para la punta.
 
 for frame, angulo, zoom in [
     (1, -12, 6.0),
     (49, -12, 6.0),
-    (96, -8, 6.0),
-    (168, 0, 5.2),
-    (216, 15, 5.5),
-    (240, 15, 5.5)
+    (96, -8, 5.8),
+    (144, 0, 5.5),
+    (192, 10, 5.5),
+    (216, 15, 5.7),
+    (240, 15, 5.7)
 ]:
-    angulo_rad = math.radians(angulo)
+    rad = math.radians(angulo)
 
     camera.location = (
-        9 * math.sin(angulo_rad),
-        -9 * math.cos(angulo_rad),
+        9 * math.sin(rad),
+        -9 * math.cos(rad),
         1
     )
 
@@ -202,13 +248,22 @@ for frame, angulo, zoom in [
         data_path="ortho_scale", frame=frame
     )
 
-# ==========================================
-# ILUMINACION CINEMATOGRAFICA
-# ==========================================
+# Interpolacion suave.
+
+if camera.animation_data:
+    for curva in camera.animation_data.action.fcurves:
+        for punto in curva.keyframe_points:
+            punto.interpolation = 'BEZIER'
+
+# ==================================================
+# ILUMINACION
+# ==================================================
 
 def luz_area(nombre, ubicacion, energia, color, tamano):
+
     bpy.ops.object.light_add(
-        type='AREA', location=ubicacion
+        type='AREA',
+        location=ubicacion
     )
 
     luz = bpy.context.object
@@ -218,11 +273,16 @@ def luz_area(nombre, ubicacion, energia, color, tamano):
     luz.data.shape = 'DISK'
     luz.data.size = tamano
 
-    direccion = mathutils.Vector((0, 0, 0)) - luz.location
+    direccion = (
+        mathutils.Vector((0, 0, 0)) - luz.location
+    )
 
     luz.rotation_euler = direccion.to_track_quat(
         '-Z', 'Y'
     ).to_euler()
+
+    return luz
+
 
 luz_area(
     "Luz_Principal",
@@ -233,7 +293,7 @@ luz_area(
 )
 
 luz_area(
-    "Luz_Frontal",
+    "Luz_Frontal_Azul",
     (2, -4, 1),
     700,
     (0.35, 0.48, 1.0),
@@ -241,30 +301,24 @@ luz_area(
 )
 
 luz_area(
-    "Luz_Trasera",
+    "Luz_Contorno_Roja",
     (0, 2, 3),
-    1400,
+    1600,
     (1.0, 0.08, 0.12),
     3
 )
 
-# ==========================================
-# ANIMACION - LATIDO DEL CORAZON
-# ==========================================
+luz_area(
+    "Luz_Contorno_Azul",
+    (-3, 2, -1),
+    450,
+    (0.10, 0.30, 1.0),
+    3
+)
 
-puntos = []
-
-for objeto in mallas:
-    for esquina in objeto.bound_box:
-        puntos.append(
-            objeto.matrix_world @ mathutils.Vector(esquina)
-        )
-
-altura_minima = min(p.z for p in puntos)
-altura_maxima = max(p.z for p in puntos)
-altura_total = altura_maxima - altura_minima
-
-# Un ciclo de un segundo, repetido durante la escena.
+# ==================================================
+# LATIDO DEL CORAZON
+# ==================================================
 
 ciclo = [
     (0, 0.0),
@@ -274,58 +328,73 @@ ciclo = [
     (13, 0.0)
 ]
 
-for objeto in mallas:
+for obj in mallas:
 
-    if objeto.data.users > 1:
-        objeto.data = objeto.data.copy()
+    if obj.data.users > 1:
+        obj.data = obj.data.copy()
 
-    if objeto.data.shape_keys:
-        print("ANIMAX: Malla con formas existentes:", objeto.name)
+    if obj.data.shape_keys:
+        print(
+            "ANIMAX: Malla con formas existentes:",
+            obj.name
+        )
         continue
 
-    objeto.shape_key_add(name="Base_ANIMAX")
+    obj.shape_key_add(name="Base_ANIMAX")
 
-    contraccion = objeto.shape_key_add(
+    contraccion = obj.shape_key_add(
         name="Contraccion_ANIMAX"
     )
 
-    matriz = objeto.matrix_world.copy()
+    matriz = obj.matrix_world.copy()
     inversa = matriz.inverted()
 
     for vertice in contraccion.data:
+
         posicion = matriz @ vertice.co
 
         if altura_total > 0:
             altura = (
-                posicion.z - altura_minima
+                posicion.z - min_z
             ) / altura_total
         else:
-            altura = 0.0
+            altura = 0
 
-        peso = max(0.0, min(1.0, 1.0 - altura))
-        peso = peso * peso
+        peso = max(0, min(1, 1 - altura))
+        peso = peso ** 2
 
-        posicion.x *= 1.0 - 0.06 * peso
-        posicion.y *= 1.0 - 0.06 * peso
+        posicion.x *= 1 - 0.06 * peso
+        posicion.y *= 1 - 0.06 * peso
         posicion.z += altura_total * 0.025 * peso
 
         vertice.co = inversa @ posicion
 
     for inicio in range(1, 241, 24):
+
         for desplazamiento, intensidad in ciclo:
+
             frame = inicio + desplazamiento
 
             if frame <= 240:
                 contraccion.value = intensidad
+
                 contraccion.keyframe_insert(
-                    data_path="value", frame=frame
+                    data_path="value",
+                    frame=frame
                 )
 
-# ==========================================
-# PRESENTACION Y CIERRE DEL ESTUDIO
-# ==========================================
+# ==================================================
+# MATERIAL DEL TITULO
+# ==================================================
 
-material_texto = bpy.data.materials.new("ANIMAX_Texto")
+material_texto = bpy.data.materials.new(
+    "ANIMAX_Texto_Cian"
+)
+
+material_texto.diffuse_color = (
+    0.15, 0.75, 1.0, 1
+)
+
 material_texto.use_nodes = True
 
 nodos = material_texto.node_tree.nodes
@@ -335,34 +404,59 @@ principled.inputs["Base Color"].default_value = (
     0.15, 0.75, 1.0, 1
 )
 
+principled.inputs["Emission Color"].default_value = (
+    0.02, 0.35, 1.0, 1
+)
+
+principled.inputs["Emission Strength"].default_value = 1.5
+
+# ==================================================
+# TITULOS
+# ==================================================
+
 def crear_titulo(nombre, texto, tamano, altura):
+
     bpy.ops.object.text_add()
 
-    objeto = bpy.context.object
-    objeto.name = nombre
-    objeto.data.body = texto
-    objeto.data.align_x = 'CENTER'
-    objeto.data.align_y = 'CENTER'
-    objeto.data.size = tamano
-    objeto.data.materials.append(material_texto)
+    obj = bpy.context.object
+    obj.name = nombre
+    obj.data.body = texto
+    obj.data.align_x = 'CENTER'
+    obj.data.align_y = 'CENTER'
+    obj.data.size = tamano
 
-    objeto.parent = camera
-    objeto.location = (0, altura, -5)
-    objeto.rotation_euler = (0, 0, 0)
+    obj.data.extrude = 0.002
+    obj.data.bevel_depth = 0.001
 
-    return objeto
+    obj.data.materials.append(material_texto)
+
+    obj.parent = camera
+    obj.location = (0, altura, -5)
+    obj.rotation_euler = (0, 0, 0)
+
+    return obj
+
 
 titulo = crear_titulo(
-    "Titulo_ANIMAX", "ANIMAX STUDIO", 0.5, 0.15
+    "Titulo_ANIMAX",
+    "ANIMAX STUDIO",
+    0.5,
+    0.15
 )
 
 subtitulo = crear_titulo(
-    "Subtitulo_ANIMAX", "CORAZON 3D", 0.22, -0.4
+    "Subtitulo_ANIMAX",
+    "CORAZÓN 3D",
+    0.22,
+    -0.4
 )
 
-# Mostrar el titulo al inicio y al final.
+# ==================================================
+# VISIBILIDAD DE TITULOS
+# ==================================================
 
-for objeto in [titulo, subtitulo]:
+for obj in [titulo, subtitulo]:
+
     for frame, oculto in [
         (1, False),
         (48, False),
@@ -371,14 +465,20 @@ for objeto in [titulo, subtitulo]:
         (217, False),
         (240, False)
     ]:
-        objeto.hide_render = oculto
-        objeto.keyframe_insert(
-            data_path="hide_render", frame=frame
+
+        obj.hide_render = oculto
+
+        obj.keyframe_insert(
+            data_path="hide_render",
+            frame=frame
         )
 
-# Mostrar el corazon durante la escena central.
+# ==================================================
+# VISIBILIDAD DEL CORAZON
+# ==================================================
 
-for objeto in mallas:
+for obj in mallas:
+
     for frame, oculto in [
         (1, True),
         (48, True),
@@ -387,32 +487,36 @@ for objeto in mallas:
         (217, True),
         (240, True)
     ]:
-        objeto.hide_render = oculto
-        objeto.keyframe_insert(
-            data_path="hide_render", frame=frame
+
+        obj.hide_render = oculto
+
+        obj.keyframe_insert(
+            data_path="hide_render",
+            frame=frame
         )
 
-# ==========================================
-# CONFIGURACION FINAL - VIDEO MP4
-# ==========================================
+# ==================================================
+# SUAVIZAR ANIMACIONES
+# ==================================================
 
-import sys
+for obj in bpy.context.scene.objects:
 
-if "--prueba" in sys.argv:
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.resolution_percentage = 25
+    if not obj.animation_data:
+        continue
 
-    for frame in (1, 80, 168, 230):
-        scene.frame_set(frame)
-        scene.render.filepath = os.path.abspath(
-            f"videos/prueba_{frame:03d}.png"
-        )
-        bpy.ops.render.render(write_still=True)
+    action = obj.animation_data.action
 
-    print("ANIMAX: PRUEBA TERMINADA")
-    sys.exit(0)
+    if not action:
+        continue
 
-scene.frame_set(1)
+    for curva in action.fcurves:
+
+        for punto in curva.keyframe_points:
+            punto.interpolation = 'BEZIER'
+
+# ==================================================
+# CONFIGURACION MP4
+# ==================================================
 
 scene.render.image_settings.file_format = 'FFMPEG'
 scene.render.ffmpeg.format = 'MPEG4'
@@ -420,11 +524,60 @@ scene.render.ffmpeg.codec = 'H264'
 scene.render.ffmpeg.constant_rate_factor = 'HIGH'
 scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
 
+# ==================================================
+# MODO PRUEBA - PNG
+# ==================================================
+
+if MODO_PRUEBA:
+
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.resolution_percentage = 25
+
+    for frame in (1, 80, 168, 230):
+
+        scene.frame_set(frame)
+
+        scene.render.filepath = os.path.abspath(
+            f"videos/prueba_{frame:03d}.png"
+        )
+
+        bpy.ops.render.render(write_still=True)
+
+    print("ANIMAX: PRUEBA TERMINADA")
+    sys.exit(0)
+
+# ==================================================
+# MODO VISTA PREVIA - MP4
+# ==================================================
+
+if MODO_PREVIEW:
+
+    scene.render.resolution_percentage = 50
+
+    scene.render.filepath = os.path.abspath(
+        "videos/ANIMAX_corazon_preview.mp4"
+    )
+
+    print("ANIMAX: INICIANDO VISTA PREVIA")
+
+    bpy.ops.render.render(animation=True)
+
+    print("ANIMAX: VISTA PREVIA TERMINADA")
+    sys.exit(0)
+
+# ==================================================
+# RENDER COMPLETO - FULL HD
+# ==================================================
+
+scene.render.resolution_percentage = 100
+
 scene.render.filepath = os.path.abspath(
     "videos/ANIMAX_corazon_cinematico.mp4"
 )
 
-print("ANIMAX: INICIANDO RENDER COMPLETO")
+scene.frame_set(1)
+
+print("ANIMAX: INICIANDO RENDER COMPLETO 1080P")
 
 bpy.ops.render.render(animation=True)
 
