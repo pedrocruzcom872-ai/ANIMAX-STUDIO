@@ -248,12 +248,6 @@ for frame, angulo, zoom in [
         data_path="ortho_scale", frame=frame
     )
 
-# Interpolacion suave.
-
-if camera.animation_data:
-    for curva in camera.animation_data.action.fcurves:
-        for punto in curva.keyframe_points:
-            punto.interpolation = 'BEZIER'
 
 # ==================================================
 # ILUMINACION
@@ -495,24 +489,6 @@ for obj in mallas:
             frame=frame
         )
 
-# ==================================================
-# SUAVIZAR ANIMACIONES
-# ==================================================
-
-for obj in bpy.context.scene.objects:
-
-    if not obj.animation_data:
-        continue
-
-    action = obj.animation_data.action
-
-    if not action:
-        continue
-
-    for curva in action.fcurves:
-
-        for punto in curva.keyframe_points:
-            punto.interpolation = 'BEZIER'
 
 # ==================================================
 # CONFIGURACION MP4
