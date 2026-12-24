@@ -1,3 +1,4 @@
+
 name: ANIMAX STUDIO - Renderizado 3D
 
 on:
@@ -10,6 +11,7 @@ on:
         type: choice
         options:
           - prueba
+          - vista previa
           - completo
 
 jobs:
@@ -24,13 +26,17 @@ jobs:
       - name: Instalar Blender y dependencias
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender libegl1 libgl1 python3-numpy
+          sudo apt-get install -y blender libegl1 libgl1 python3-numpy ffmpeg
 
       - name: Comprobar Blender
         run: blender --version
 
       - name: Preparar carpeta
-        run: mkdir -p videos
+        run: mkdir -p videos assets
+
+      # =====================================
+      # PRUEBA DE IMAGENES
+      # =====================================
 
       - name: Renderizar fotogramas de prueba
         if: ${{ inputs.modo == 'prueba' }}
@@ -54,6 +60,34 @@ jobs:
           path: videos/prueba_*.png
           if-no-files-found: error
           retention-days: 7
+
+      # =====================================
+      # VISTA PREVIA MP4
+      # =====================================
+
+      - name: Renderizar vista previa
+        if: ${{ inputs.modo == 'vista previa' }}
+        run: |
+          blender -b -t 2 --python-exit-code 1 -P escena_blender.py -- --vista-previa
+
+      - name: Comprobar vista previa
+        if: ${{ inputs.modo == 'vista previa' }}
+        run: |
+          ls -lh videos/
+          test -s videos/ANIMAX_corazon_preview.mp4
+
+      - name: Guardar vista previa
+        if: ${{ inputs.modo == 'vista previa' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-corazon-preview
+          path: videos/ANIMAX_corazon_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+      # =====================================
+      # RENDER FINAL 1080P
+      # =====================================
 
       - name: Renderizar video completo
         if: ${{ inputs.modo == 'completo' }}
