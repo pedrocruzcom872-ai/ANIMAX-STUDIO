@@ -489,24 +489,22 @@ for obj in mallas:
             frame=frame
         )
 
+# ==================================================
+# CONFIGURACION DE RENDER Y VIDEO
+# ==================================================
+
+import subprocess
+import shutil
+
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGBA'
 
 # ==================================================
-# CONFIGURACION MP4
-# ==================================================
-
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'HIGH'
-scene.render.ffmpeg.ffmpeg_preset = 'GOOD'
-
-# ==================================================
-# MODO PRUEBA - PNG
+# MODO PRUEBA - CUATRO IMAGENES
 # ==================================================
 
 if MODO_PRUEBA:
 
-    scene.render.image_settings.file_format = 'PNG'
     scene.render.resolution_percentage = 25
 
     for frame in (1, 80, 168, 230):
@@ -522,6 +520,44 @@ if MODO_PRUEBA:
     print("ANIMAX: PRUEBA TERMINADA")
     sys.exit(0)
 
+
+# ==================================================
+# FUNCION PARA CREAR VIDEO MP4
+# ==================================================
+
+def crear_video_mp4(carpeta, destino):
+
+    entrada = os.path.join(
+        carpeta,
+        "frame_%04d.png"
+    )
+
+    comando = [
+        "ffmpeg",
+        "-y",
+        "-framerate", "24",
+        "-start_number", "1",
+        "-i", entrada,
+        "-frames:v", "240",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        destino
+    ]
+
+    subprocess.run(comando, check=True)
+
+    if not os.path.exists(destino):
+        raise RuntimeError("No se genero el video MP4.")
+
+    if os.path.getsize(destino) == 0:
+        raise RuntimeError("El video MP4 esta vacio.")
+
+    print("ANIMAX: VIDEO MP4 CREADO")
+
+
 # ==================================================
 # MODO VISTA PREVIA - MP4
 # ==================================================
@@ -530,16 +566,30 @@ if MODO_PREVIEW:
 
     scene.render.resolution_percentage = 50
 
-    scene.render.filepath = os.path.abspath(
-        "videos/ANIMAX_corazon_preview.mp4"
+    carpeta = os.path.abspath("videos/preview_frames")
+    os.makedirs(carpeta, exist_ok=True)
+
+    for archivo in os.listdir(carpeta):
+        if archivo.endswith(".png"):
+            os.remove(os.path.join(carpeta, archivo))
+
+    scene.render.filepath = os.path.join(
+        carpeta,
+        "frame_"
     )
 
-    print("ANIMAX: INICIANDO VISTA PREVIA")
+    print("ANIMAX: RENDERIZANDO VISTA PREVIA")
 
     bpy.ops.render.render(animation=True)
 
+    crear_video_mp4(
+        carpeta,
+        os.path.abspath("videos/ANIMAX_corazon_preview.mp4")
+    )
+
     print("ANIMAX: VISTA PREVIA TERMINADA")
     sys.exit(0)
+
 
 # ==================================================
 # RENDER COMPLETO - FULL HD
@@ -547,8 +597,16 @@ if MODO_PREVIEW:
 
 scene.render.resolution_percentage = 100
 
-scene.render.filepath = os.path.abspath(
-    "videos/ANIMAX_corazon_cinematico.mp4"
+carpeta = os.path.abspath("videos/final_frames")
+os.makedirs(carpeta, exist_ok=True)
+
+for archivo in os.listdir(carpeta):
+    if archivo.endswith(".png"):
+        os.remove(os.path.join(carpeta, archivo))
+
+scene.render.filepath = os.path.join(
+    carpeta,
+    "frame_"
 )
 
 scene.frame_set(1)
@@ -556,5 +614,10 @@ scene.frame_set(1)
 print("ANIMAX: INICIANDO RENDER COMPLETO 1080P")
 
 bpy.ops.render.render(animation=True)
+
+crear_video_mp4(
+    carpeta,
+    os.path.abspath("videos/ANIMAX_corazon_cinematico.mp4")
+)
 
 print("ANIMAX: VIDEO TERMINADO")
