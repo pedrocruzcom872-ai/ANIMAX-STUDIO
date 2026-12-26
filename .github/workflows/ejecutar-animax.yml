@@ -1,0 +1,87 @@
+
+name: ANIMAX STUDIO - Motor Central
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Sistema de generación"
+        required: true
+        default: prueba
+        type: choice
+        options:
+          - prueba
+          - 2d
+          - 3d_prueba
+          - 3d_preview
+          - 3d_completo
+      duracion:
+        description: "Duración para videos 2D"
+        required: true
+        default: "5"
+        type: choice
+        options:
+          - "5"
+          - "10"
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar Blender y dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 ffmpeg
+          pip install -r requirements.txt
+
+      - name: Ejecutar motor central
+        env:
+          ANIMAX_MODO: ${{ inputs.modo }}
+          DURACION: ${{ inputs.duracion }}
+        run: python motor_animax.py
+
+      - name: Guardar video 2D
+        if: ${{ inputs.modo == '2d' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-video-2D
+          path: videos/animax_corazon.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Guardar prueba 3D
+        if: ${{ inputs.modo == '3d_prueba' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-prueba-3D
+          path: videos/prueba_*.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Guardar vista previa 3D
+        if: ${{ inputs.modo == '3d_preview' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-preview-3D
+          path: videos/ANIMAX_corazon_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Guardar video 3D completo
+        if: ${{ inputs.modo == '3d_completo' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-video-3D
+          path: videos/ANIMAX_corazon_cinematico.mp4
+          if-no-files-found: error
+          retention-days: 7
