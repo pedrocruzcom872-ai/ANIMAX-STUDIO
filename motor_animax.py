@@ -4,7 +4,7 @@ import sys
 import shutil
 import subprocess
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 def mostrar_menu():
     print("================================")
@@ -12,6 +12,25 @@ def mostrar_menu():
     print("       MOTOR CENTRAL")
     print("================================")
     print("Version:", VERSION)
+
+def ejecutar_blender(archivo, argumentos=None):
+    blender = shutil.which("blender")
+
+    if not blender:
+        raise RuntimeError("Blender no esta instalado.")
+
+    comando = [
+        blender,
+        "-b",
+        "-t", "2",
+        "--python-exit-code", "1",
+        "-P", archivo
+    ]
+
+    if argumentos:
+        comando += ["--"] + argumentos
+
+    subprocess.run(comando, check=True)
 
 def ejecutar_generador():
     modo = os.environ.get("ANIMAX_MODO", "prueba")
@@ -40,23 +59,21 @@ def ejecutar_generador():
         return
 
     if modo in ("3d_prueba", "3d_preview", "3d_completo"):
-        blender = shutil.which("blender")
-
-        if not blender:
-            raise RuntimeError("Blender no esta instalado.")
-
-        comando = [
-            blender, "-b", "-t", "2",
-            "--python-exit-code", "1",
-            "-P", "escena_blender.py"
-        ]
+        argumentos = []
 
         if modo == "3d_prueba":
-            comando += ["--", "--prueba"]
+            argumentos = ["--prueba"]
         elif modo == "3d_preview":
-            comando += ["--", "--vista-previa"]
+            argumentos = ["--vista-previa"]
 
-        subprocess.run(comando, check=True)
+        ejecutar_blender(
+            "escena_blender.py",
+            argumentos
+        )
+        return
+
+    if modo == "cerebro_3d":
+        ejecutar_blender("escena_cerebro.py")
         return
 
     raise ValueError("Modo de generacion no valido.")
