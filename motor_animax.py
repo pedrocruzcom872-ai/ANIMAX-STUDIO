@@ -1,12 +1,10 @@
 
 import os
 import sys
+import shutil
+import subprocess
 
-# =====================================
-# MOTOR CENTRAL ANIMAX STUDIO
-# =====================================
-
-VERSION = "1.0"
+VERSION = "1.1"
 
 def mostrar_menu():
     print("================================")
@@ -14,21 +12,54 @@ def mostrar_menu():
     print("       MOTOR CENTRAL")
     print("================================")
     print("Version:", VERSION)
-    print("Sistema iniciado correctamente.")
 
-def iniciar_generador():
-    mostrar_menu()
-
+def ejecutar_generador():
     modo = os.environ.get("ANIMAX_MODO", "prueba")
 
+    mostrar_menu()
+    print("Modo seleccionado:", modo)
+
     if modo == "prueba":
-        print("Modo de prueba activado.")
-    elif modo == "2d":
-        print("Generador 2D seleccionado.")
-    elif modo == "3d":
-        print("Generador 3D seleccionado.")
-    else:
-        raise ValueError("Modo de generación no válido.")
+        print("Motor central funcionando correctamente.")
+        return
+
+    if modo == "2d":
+        duracion = os.environ.get("DURACION", "5")
+
+        if duracion not in ("5", "10"):
+            raise ValueError("Duracion no valida.")
+
+        entorno = os.environ.copy()
+        entorno["DURACION"] = duracion
+
+        subprocess.run(
+            [sys.executable, "main.py"],
+            env=entorno,
+            check=True
+        )
+        return
+
+    if modo in ("3d_prueba", "3d_preview", "3d_completo"):
+        blender = shutil.which("blender")
+
+        if not blender:
+            raise RuntimeError("Blender no esta instalado.")
+
+        comando = [
+            blender, "-b", "-t", "2",
+            "--python-exit-code", "1",
+            "-P", "escena_blender.py"
+        ]
+
+        if modo == "3d_prueba":
+            comando += ["--", "--prueba"]
+        elif modo == "3d_preview":
+            comando += ["--", "--vista-previa"]
+
+        subprocess.run(comando, check=True)
+        return
+
+    raise ValueError("Modo de generacion no valido.")
 
 if __name__ == "__main__":
-    iniciar_generador()
+    ejecutar_generador()
