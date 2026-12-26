@@ -1,3 +1,4 @@
+
 name: ANIMAX STUDIO - Motor Central
 
 on:
@@ -14,6 +15,8 @@ on:
           - 3d_prueba
           - 3d_preview
           - 3d_completo
+          - cerebro_3d
+
       duracion:
         description: "Duración para videos 2D"
         required: true
@@ -85,3 +88,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Guardar video del cerebro
+        if: ${{ inputs.modo == 'cerebro_3d' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-cerebro-3D
+          path: videos/ANIMAX_cerebro_preview.mp4
+          if-no-files-found: error
+          retention-days: 7
