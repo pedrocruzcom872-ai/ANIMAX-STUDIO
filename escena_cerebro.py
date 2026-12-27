@@ -6,7 +6,7 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.5 - GIRO 360 LINEAL
+# Version 2.6 - GIRO 360 Y CENTRADO CORREGIDOS
 # COMPATIBLE BLENDER 5
 # ==========================================
 
@@ -120,8 +120,6 @@ bpy.context.view_layer.update()
 # CENTRAR Y ESCALAR MODELO
 # ==========================================
 
-# Obtener los limites reales de todas las mallas.
-
 esquinas = []
 
 for obj in objetos:
@@ -143,16 +141,6 @@ maximo = mathutils.Vector((
 ))
 
 centro = (minimo + maximo) / 2
-
-# Centrar el conjunto del modelo.
-
-for obj in objetos:
-    obj.location -= centro
-
-bpy.context.view_layer.update()
-
-# Calcular dimensiones totales.
-
 dimensiones = maximo - minimo
 dimension_maxima = max(dimensiones)
 
@@ -163,11 +151,37 @@ if dimension_maxima <= 0:
 
 escala = 2.7 / dimension_maxima
 
-# Escalar el conjunto alrededor del origen.
+# ==========================================
+# CONTROLADOR CENTRAL DEL MODELO
+# ==========================================
+
+bpy.ops.object.empty_add(
+    type="PLAIN_AXES",
+    location=(0, 0, 0)
+)
+
+rotador = bpy.context.object
+rotador.name = "Controlador_Giro_360_Cerebro"
+
+# Centrar cada malla conservando su transformacion.
+
+trasladar_centro = mathutils.Matrix.Translation(-centro)
 
 for obj in objetos:
-    obj.location *= escala
-    obj.scale *= escala
+
+    matriz_original = obj.matrix_world.copy()
+
+    matriz_centrada = (
+        trasladar_centro @ matriz_original
+    )
+
+    obj.parent = rotador
+    obj.matrix_world = matriz_centrada
+
+# Escalar todo el conjunto desde el origen central.
+
+rotador.location = (0, 0, 0)
+rotador.scale = (escala, escala, escala)
 
 bpy.context.view_layer.update()
 
@@ -221,8 +235,6 @@ def configurar_interpolacion(objeto, tipo):
         return
 
     try:
-        # Blender 5: acciones con capas y canales.
-
         slot = objeto.animation_data.action_slot
 
         if slot is None:
@@ -251,26 +263,10 @@ def configurar_interpolacion(objeto, tipo):
         )
 
 # ==========================================
-# CONTROLADOR DE ROTACION 360
+# ROTACION COMPLETA DE 360 GRADOS
 # ==========================================
 
-bpy.ops.object.empty_add(
-    type="PLAIN_AXES",
-    location=(0, 0, 0)
-)
-
-rotador = bpy.context.object
-rotador.name = "Controlador_Giro_360_Cerebro"
-
-matriz_inversa = rotador.matrix_world.inverted()
-
-for obj in objetos:
-    obj.parent = rotador
-    obj.matrix_parent_inverse = matriz_inversa
-
 rotador.rotation_mode = "XYZ"
-
-# Inicio del giro.
 
 rotador.rotation_euler = (0, 0, 0)
 
@@ -279,8 +275,6 @@ rotador.keyframe_insert(
     frame=1,
     group="Giro_360"
 )
-
-# Una vuelta completa.
 
 rotador.rotation_euler = (
     0,
@@ -293,8 +287,6 @@ rotador.keyframe_insert(
     frame=1440,
     group="Giro_360"
 )
-
-# Velocidad uniforme durante toda la animacion.
 
 configurar_interpolacion(
     rotador,
@@ -655,7 +647,7 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.5")
+print("VERSION 2.6")
 print("Parte:", PARTE)
 print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
@@ -663,6 +655,7 @@ print("FPS: 24")
 print("Formato: PNG")
 print("Modelo GLB existente: ACTIVADO")
 print("Material anatomico: ACTIVADO")
+print("Centrado desde el origen: ACTIVADO")
 print("Rotacion 360 lineal: ACTIVADA")
 print("Camara fija y centrada: ACTIVADA")
 print("Textos superiores: ACTIVADOS")
