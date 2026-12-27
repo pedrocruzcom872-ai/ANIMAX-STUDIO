@@ -4,7 +4,7 @@ import sys
 import shutil
 import subprocess
 
-VERSION = "1.2"
+VERSION = "1.3"
 
 def mostrar_menu():
     print("================================")
@@ -20,9 +20,7 @@ def ejecutar_blender(archivo, argumentos=None):
         raise RuntimeError("Blender no esta instalado.")
 
     comando = [
-        blender,
-        "-b",
-        "-t", "2",
+        blender, "-b", "-t", "2",
         "--python-exit-code", "1",
         "-P", archivo
     ]
@@ -31,6 +29,12 @@ def ejecutar_blender(archivo, argumentos=None):
         comando += ["--"] + argumentos
 
     subprocess.run(comando, check=True)
+
+def ejecutar_python(archivo):
+    subprocess.run(
+        [sys.executable, archivo],
+        check=True
+    )
 
 def ejecutar_generador():
     modo = os.environ.get("ANIMAX_MODO", "prueba")
@@ -73,7 +77,20 @@ def ejecutar_generador():
         return
 
     if modo == "cerebro_3d":
+
+        print("1. Generando narracion...")
+        ejecutar_python("generar_audio.py")
+
+        print("2. Generando musica...")
+        ejecutar_python("generar_musica.py")
+
+        print("3. Renderizando cerebro 3D...")
         ejecutar_blender("escena_cerebro.py")
+
+        print("4. Ensamblando video final...")
+        ejecutar_python("ensamblar_video.py")
+
+        print("ANIMAX WORLD: VIDEO COMPLETO GENERADO.")
         return
 
     raise ValueError("Modo de generacion no valido.")
