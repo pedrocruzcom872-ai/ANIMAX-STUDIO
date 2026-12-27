@@ -1,3 +1,4 @@
+
 name: ANIMAX STUDIO - Motor Central
 
 on:
@@ -113,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte:
+        include:
           - numero: 1
             inicio: 1
             final: 480
@@ -146,15 +147,21 @@ jobs:
       - name: Renderizar parte del cerebro
         env:
           ANIMAX_MODO: cerebro_parte
-          ANIMAX_PARTE: ${{ matrix.parte.numero }}
-          ANIMAX_FRAME_START: ${{ matrix.parte.inicio }}
-          ANIMAX_FRAME_END: ${{ matrix.parte.final }}
+          ANIMAX_PARTE: ${{ matrix.numero }}
+          ANIMAX_FRAME_START: ${{ matrix.inicio }}
+          ANIMAX_FRAME_END: ${{ matrix.final }}
         run: python motor_animax.py
+
+      - name: Comprobar cantidad de fotogramas
+        run: |
+          cantidad=$(find videos/frames -name 'ANIMAX_cerebro_*.png' | wc -l)
+          echo "Fotogramas generados: $cantidad"
+          test "$cantidad" -eq 480
 
       - name: Guardar fotogramas de la parte
         uses: actions/upload-artifact@v4
         with:
-          name: ANIMAX-cerebro-parte-${{ matrix.parte.numero }}
+          name: ANIMAX-cerebro-parte-${{ matrix.numero }}
           path: videos/frames/ANIMAX_cerebro_*.png
           if-no-files-found: error
           retention-days: 1
@@ -193,15 +200,21 @@ jobs:
           path: videos/frames
           merge-multiple: true
 
-      - name: Comprobar fotogramas
+      - name: Comprobar los 1440 fotogramas
         run: |
-          echo "Fotogramas descargados:"
-          find videos/frames -name 'ANIMAX_cerebro_*.png' | wc -l
+          cantidad=$(find videos/frames -name 'ANIMAX_cerebro_*.png' | wc -l)
+          echo "Total de fotogramas: $cantidad"
+          test "$cantidad" -eq 1440
 
       - name: Crear video y ensamblar produccion
         env:
           ANIMAX_MODO: cerebro_ensamblar
         run: python motor_animax.py
+
+      - name: Comprobar video final
+        run: |
+          test -s videos/ANIMAX_WORLD_CEREBRO_FINAL.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 videos/ANIMAX_WORLD_CEREBRO_FINAL.mp4
 
       - name: Guardar video final
         uses: actions/upload-artifact@v4
