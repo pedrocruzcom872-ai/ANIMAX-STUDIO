@@ -79,8 +79,8 @@ scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 50
 scene.render.fps = 24
-scene.frame_start = 1
-scene.frame_end = 1440
+scene.frame_start = FRAME_INICIO
+scene.frame_end = FRAME_FINAL
 
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
@@ -543,10 +543,6 @@ print("Textos luminosos: ACTIVADOS")
 print("Iniciando render...")
 print("======================================")
 
-bpy.ops.render.render(
-    animation=True,
-    frame_start=FRAME_INICIO,
-    frame_end=FRAME_FINAL
-)
+bpy.ops.render.render(animation=True)
 
 print("PARTE", PARTE, "COMPLETADA.")
