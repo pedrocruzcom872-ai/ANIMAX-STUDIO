@@ -6,7 +6,7 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.4 - GIRO 360 Y RENDER POR PARTES
+# Version 2.5 - GIRO 360 LINEAL
 # COMPATIBLE BLENDER 5
 # ==========================================
 
@@ -25,12 +25,8 @@ MODELO = os.path.join(
 )
 
 PARTE = os.environ.get("ANIMAX_PARTE", "1")
-FRAME_INICIO = int(
-    os.environ.get("ANIMAX_FRAME_START", "1")
-)
-FRAME_FINAL = int(
-    os.environ.get("ANIMAX_FRAME_END", "480")
-)
+FRAME_INICIO = int(os.environ.get("ANIMAX_FRAME_START", "1"))
+FRAME_FINAL = int(os.environ.get("ANIMAX_FRAME_END", "480"))
 
 RANGOS = {
     "1": (1, 480),
@@ -44,7 +40,7 @@ if PARTE not in RANGOS:
 if (FRAME_INICIO, FRAME_FINAL) != RANGOS[PARTE]:
     raise ValueError("Intervalo de fotogramas incorrecto.")
 
-if not os.path.exists(MODELO):
+if not os.path.isfile(MODELO):
     raise FileNotFoundError(
         "No se encontro el modelo: " + MODELO
     )
@@ -80,6 +76,7 @@ scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 50
 scene.render.fps = 24
+
 scene.frame_start = FRAME_INICIO
 scene.frame_end = FRAME_FINAL
 
@@ -117,42 +114,59 @@ if not objetos:
         "El modelo GLB no contiene mallas 3D."
     )
 
+bpy.context.view_layer.update()
+
 # ==========================================
 # CENTRAR Y ESCALAR MODELO
 # ==========================================
 
+# Obtener los limites reales de todas las mallas.
+
+esquinas = []
+
 for obj in objetos:
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
+    for esquina in obj.bound_box:
+        esquinas.append(
+            obj.matrix_world @ mathutils.Vector(esquina)
+        )
 
-    bpy.ops.object.origin_set(
-        type="ORIGIN_GEOMETRY",
-        center="BOUNDS"
-    )
+minimo = mathutils.Vector((
+    min(p.x for p in esquinas),
+    min(p.y for p in esquinas),
+    min(p.z for p in esquinas)
+))
 
-    obj.select_set(False)
+maximo = mathutils.Vector((
+    max(p.x for p in esquinas),
+    max(p.y for p in esquinas),
+    max(p.z for p in esquinas)
+))
 
-centro = sum(
-    (
-        obj.matrix_world.translation
-        for obj in objetos
-    ),
-    mathutils.Vector((0, 0, 0))
-) / len(objetos)
+centro = (minimo + maximo) / 2
+
+# Centrar el conjunto del modelo.
 
 for obj in objetos:
     obj.location -= centro
 
 bpy.context.view_layer.update()
 
-dimensiones = [
-    max(obj.dimensions[i] for obj in objetos)
-    for i in range(3)
-]
+# Calcular dimensiones totales.
 
-escala = 2.7 / max(dimensiones)
+dimensiones = maximo - minimo
+dimension_maxima = max(dimensiones)
+
+if dimension_maxima <= 0:
+    raise RuntimeError(
+        "El modelo tiene dimensiones incorrectas."
+    )
+
+escala = 2.7 / dimension_maxima
+
+# Escalar el conjunto alrededor del origen.
 
 for obj in objetos:
+    obj.location *= escala
     obj.scale *= escala
 
 bpy.context.view_layer.update()
@@ -182,9 +196,6 @@ if bsdf:
     bsdf.inputs["Roughness"].default_value = 0.68
     bsdf.inputs["Metallic"].default_value = 0.0
 
-    # Subsuperficie para una apariencia
-    # mas suave y organica.
-
     if "Subsurface Weight" in bsdf.inputs:
         bsdf.inputs["Subsurface Weight"].default_value = 0.08
 
@@ -194,6 +205,50 @@ if bsdf:
 for obj in objetos:
     obj.data.materials.clear()
     obj.data.materials.append(material_cerebro)
+
+# ==========================================
+# FUNCION DE INTERPOLACION BLENDER 5
+# ==========================================
+
+def configurar_interpolacion(objeto, tipo):
+
+    if not objeto.animation_data:
+        return
+
+    action = objeto.animation_data.action
+
+    if not action:
+        return
+
+    try:
+        # Blender 5: acciones con capas y canales.
+
+        slot = objeto.animation_data.action_slot
+
+        if slot is None:
+            return
+
+        for capa in action.layers:
+            for tira in capa.strips:
+
+                bolsa = tira.channelbag(
+                    slot,
+                    ensure=False
+                )
+
+                if bolsa is None:
+                    continue
+
+                for curva in bolsa.fcurves:
+                    for punto in curva.keyframe_points:
+                        punto.interpolation = tipo
+
+    except (AttributeError, TypeError, RuntimeError) as error:
+
+        print(
+            "Aviso: no se pudo configurar una curva:",
+            str(error)
+        )
 
 # ==========================================
 # CONTROLADOR DE ROTACION 360
@@ -215,11 +270,17 @@ for obj in objetos:
 
 rotador.rotation_mode = "XYZ"
 
+# Inicio del giro.
+
 rotador.rotation_euler = (0, 0, 0)
+
 rotador.keyframe_insert(
     data_path="rotation_euler",
-    frame=1
+    frame=1,
+    group="Giro_360"
 )
+
+# Una vuelta completa.
 
 rotador.rotation_euler = (
     0,
@@ -229,7 +290,15 @@ rotador.rotation_euler = (
 
 rotador.keyframe_insert(
     data_path="rotation_euler",
-    frame=1440
+    frame=1440,
+    group="Giro_360"
+)
+
+# Velocidad uniforme durante toda la animacion.
+
+configurar_interpolacion(
+    rotador,
+    "LINEAR"
 )
 
 # ==========================================
@@ -247,6 +316,7 @@ scene.camera = camera
 camera.data.lens = 42
 
 def mirar_al_centro(objeto):
+
     direccion = (
         mathutils.Vector((0, 0, 0))
         - objeto.location
@@ -269,6 +339,7 @@ def crear_luz(
     color,
     tamano
 ):
+
     bpy.ops.object.light_add(
         type="AREA",
         location=ubicacion
@@ -317,6 +388,7 @@ crear_luz(
 # ==========================================
 
 def crear_material_luminoso(nombre, color):
+
     material = bpy.data.materials.new(nombre)
     material.diffuse_color = (*color, 1)
     material.use_nodes = True
@@ -327,9 +399,11 @@ def crear_material_luminoso(nombre, color):
     nodos.clear()
 
     emision = nodos.new("ShaderNodeEmission")
+
     emision.inputs["Color"].default_value = (
         *color, 1
     )
+
     emision.inputs["Strength"].default_value = 1.2
 
     salida = nodos.new("ShaderNodeOutputMaterial")
@@ -362,6 +436,7 @@ def crear_texto(
     tamano,
     material
 ):
+
     bpy.ops.object.text_add()
 
     texto = bpy.context.object
@@ -387,36 +462,30 @@ def crear_texto(
 def mostrar_texto(texto, inicio, final):
 
     texto.hide_render = True
+
     texto.keyframe_insert(
         data_path="hide_render",
         frame=1
     )
 
     texto.hide_render = False
+
     texto.keyframe_insert(
         data_path="hide_render",
         frame=inicio
     )
 
     texto.hide_render = True
+
     texto.keyframe_insert(
         data_path="hide_render",
         frame=final + 1
     )
 
-    if texto.animation_data:
-        action = texto.animation_data.action
-
-        if action:
-            try:
-                for capa in action.layers:
-                    for tira in capa.strips:
-                        for bolsa in tira.channelbags:
-                            for curva in bolsa.fcurves:
-                                for punto in curva.keyframe_points:
-                                    punto.interpolation = "CONSTANT"
-            except (AttributeError, TypeError):
-                pass
+    configurar_interpolacion(
+        texto,
+        "CONSTANT"
+    )
 
 # ==========================================
 # TITULOS Y DESCRIPCIONES
@@ -428,6 +497,7 @@ def crear_momento(
     inicio,
     final
 ):
+
     texto_titulo = crear_texto(
         "Titulo_" + str(inicio),
         titulo,
@@ -585,7 +655,7 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.4")
+print("VERSION 2.5")
 print("Parte:", PARTE)
 print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
@@ -593,7 +663,7 @@ print("FPS: 24")
 print("Formato: PNG")
 print("Modelo GLB existente: ACTIVADO")
 print("Material anatomico: ACTIVADO")
-print("Rotacion 360 grados: ACTIVADA")
+print("Rotacion 360 lineal: ACTIVADA")
 print("Camara fija y centrada: ACTIVADA")
 print("Textos superiores: ACTIVADOS")
 print("Render por 3 partes: ACTIVADO")
