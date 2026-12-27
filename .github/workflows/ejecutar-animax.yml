@@ -1,4 +1,3 @@
-
 name: ANIMAX STUDIO - Motor Central
 
 on:
@@ -202,9 +201,27 @@ jobs:
 
       - name: Comprobar los 1440 fotogramas
         run: |
-          cantidad=$(find videos/frames -name 'ANIMAX_cerebro_*.png' | wc -l)
-          echo "Total de fotogramas: $cantidad"
-          test "$cantidad" -eq 1440
+          python - <<'PY'
+          import os
+
+          carpeta = "videos/frames"
+
+          faltantes = [
+              n for n in range(1, 1441)
+              if not os.path.isfile(
+                  os.path.join(
+                      carpeta,
+                      f"ANIMAX_cerebro_{n:04d}.png"
+                  )
+              )
+          ]
+
+          if faltantes:
+              print("Fotogramas faltantes:", faltantes[:20])
+              raise SystemExit(1)
+
+          print("Correcto: los 1440 fotogramas están completos.")
+          PY
 
       - name: Crear video y ensamblar produccion
         env:
@@ -223,3 +240,4 @@ jobs:
           path: videos/ANIMAX_WORLD_CEREBRO_FINAL.mp4
           if-no-files-found: error
           retention-days: 7
+
