@@ -1,10 +1,9 @@
-
 import os
 import subprocess
 
 # ==========================================
 # ANIMAX STUDIO - ENSAMBLADOR CENTRAL
-# Version 1.2
+# Version 1.3 - SUBTITULOS PROFESIONALES
 # ==========================================
 
 CARPETA = "videos"
@@ -31,6 +30,25 @@ SALIDA = os.path.join(
 
 DURACION = 60
 
+# ==========================================
+# ESTILO DE SUBTITULOS
+# ==========================================
+
+ESTILO_SUBTITULOS = (
+    "FontSize=20,"
+    "PrimaryColour=&H00FFFFFF,"
+    "OutlineColour=&H80000000,"
+    "BorderStyle=1,"
+    "Outline=2,"
+    "Shadow=1,"
+    "Alignment=2,"
+    "MarginV=38"
+)
+
+# ==========================================
+# COMPROBAR ARCHIVOS
+# ==========================================
+
 def comprobar_archivos():
 
     archivos = [
@@ -52,11 +70,17 @@ def comprobar_archivos():
                 "El archivo esta vacio: " + archivo
             )
 
+# ==========================================
+# ENSAMBLAR VIDEO
+# ==========================================
+
 def ensamblar():
 
     comprobar_archivos()
 
-    filtro = (
+    # Mezcla de narracion y musica.
+
+    filtro_audio = (
         "[1:a]volume=1.0[voz];"
         "[2:a]volume=0.12,"
         "afade=t=out:st=55:d=5[musica];"
@@ -67,6 +91,20 @@ def ensamblar():
         "afade=t=out:st=58:d=2[audio]"
     )
 
+    # Subtitulos centrados en la parte inferior.
+
+    ruta_subtitulos = SUBTITULOS.replace(
+        "\\", "/"
+    )
+
+    filtro_video = (
+        "subtitles="
+        + ruta_subtitulos
+        + ":force_style='"
+        + ESTILO_SUBTITULOS
+        + "'"
+    )
+
     comando = [
         "ffmpeg",
         "-y",
@@ -75,13 +113,12 @@ def ensamblar():
         "-i", AUDIO,
         "-i", MUSICA,
 
-        "-filter_complex", filtro,
+        "-filter_complex", filtro_audio,
 
         "-map", "0:v:0",
         "-map", "[audio]",
 
-        "-vf",
-        "subtitles=" + SUBTITULOS.replace("\\", "/"),
+        "-vf", filtro_video,
 
         "-t", str(DURACION),
 
@@ -100,13 +137,23 @@ def ensamblar():
 
     print("================================")
     print("ANIMAX STUDIO")
-    print("ENSAMBLADOR CENTRAL 1.2")
+    print("ENSAMBLADOR CENTRAL 1.3")
     print("================================")
+
+    print("Narracion: ACTIVADA")
+    print("Musica documental: ACTIVADA")
+    print("Subtitulos: PROFESIONALES")
+    print("Posicion: INFERIOR CENTRADA")
+    print("Duracion:", DURACION, "segundos")
 
     subprocess.run(
         comando,
         check=True
     )
+
+    # ======================================
+    # VALIDAR VIDEO FINAL
+    # ======================================
 
     if not os.path.isfile(SALIDA):
         raise RuntimeError(
@@ -118,8 +165,14 @@ def ensamblar():
             "El video final esta vacio."
         )
 
+    print("================================")
     print("PRODUCCION COMPLETADA")
     print("VIDEO FINAL:", SALIDA)
+    print("================================")
+
+# ==========================================
+# EJECUCION
+# ==========================================
 
 if __name__ == "__main__":
     ensamblar()
