@@ -1,10 +1,14 @@
+
 import os
 import sys
 import shutil
 import subprocess
-import glob
 
-VERSION = "1.4"
+VERSION = "1.5"
+
+# ==========================================
+# ANIMAX STUDIO - MOTOR CENTRAL
+# ==========================================
 
 def mostrar_menu():
     print("================================")
@@ -13,11 +17,22 @@ def mostrar_menu():
     print("================================")
     print("Version:", VERSION)
 
+
+# ==========================================
+# EJECUTAR BLENDER
+# ==========================================
+
 def ejecutar_blender(archivo, argumentos=None):
+
     blender = shutil.which("blender")
 
     if not blender:
         raise RuntimeError("Blender no esta instalado.")
+
+    if not os.path.isfile(archivo):
+        raise FileNotFoundError(
+            "No se encontro el archivo: " + archivo
+        )
 
     comando = [
         blender,
@@ -32,22 +47,39 @@ def ejecutar_blender(archivo, argumentos=None):
 
     subprocess.run(comando, check=True)
 
+
+# ==========================================
+# EJECUTAR SCRIPTS PYTHON
+# ==========================================
+
 def ejecutar_python(archivo):
+
+    if not os.path.isfile(archivo):
+        raise FileNotFoundError(
+            "No se encontro el archivo: " + archivo
+        )
+
     subprocess.run(
         [sys.executable, archivo],
         check=True
     )
 
+
+# ==========================================
+# RENDERIZAR PARTE DEL CEREBRO
+# ==========================================
+
 def renderizar_parte_cerebro():
+
     parte = os.environ.get("ANIMAX_PARTE", "1")
-    inicio = os.environ.get("ANIMAX_FRAME_START", "1")
-    final = os.environ.get("ANIMAX_FRAME_END", "480")
 
-    if parte not in ("1", "2", "3"):
-        raise ValueError("Numero de parte no valido.")
+    inicio = int(
+        os.environ.get("ANIMAX_FRAME_START", "1")
+    )
 
-    inicio = int(inicio)
-    final = int(final)
+    final = int(
+        os.environ.get("ANIMAX_FRAME_END", "480")
+    )
 
     rangos = {
         "1": (1, 480),
@@ -55,18 +87,89 @@ def renderizar_parte_cerebro():
         "3": (961, 1440)
     }
 
-    if (inicio, final) != rangos[parte]:
-        raise ValueError("El intervalo no corresponde a la parte.")
+    if parte not in rangos:
+        raise ValueError("Numero de parte no valido.")
 
+    if (inicio, final) != rangos[parte]:
+        raise ValueError(
+            "El intervalo no corresponde a la parte."
+        )
+
+    print("================================")
     print("ANIMAX STUDIO - RENDER POR PARTES")
     print("Parte:", parte)
     print("Fotogramas:", inicio, "-", final)
+    print("================================")
 
     ejecutar_blender("escena_cerebro.py")
 
-    print("PARTE", parte, "RENDERIZADA.")
+    carpeta = os.path.join("videos", "frames")
+
+    faltantes = []
+
+    for numero in range(inicio, final + 1):
+
+        archivo = os.path.join(
+            carpeta,
+            "ANIMAX_cerebro_{:04d}.png".format(numero)
+        )
+
+        if not os.path.isfile(archivo):
+            faltantes.append(numero)
+
+    if faltantes:
+        raise RuntimeError(
+            "Faltan fotogramas de la parte {}: {}".format(
+                parte,
+                faltantes[:20]
+            )
+        )
+
+    print("PARTE", parte, "RENDERIZADA CORRECTAMENTE.")
+
+
+# ==========================================
+# COMPROBAR DURACION DEL VIDEO
+# ==========================================
+
+def comprobar_duracion(video):
+
+    ffprobe = shutil.which("ffprobe")
+
+    if not ffprobe:
+        raise RuntimeError("FFprobe no esta instalado.")
+
+    resultado = subprocess.run(
+        [
+            ffprobe,
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            video
+        ],
+        capture_output=True,
+        text=True,
+        check=True
+    )
+
+    duracion = float(resultado.stdout.strip())
+
+    if duracion < 59 or duracion > 61:
+        raise RuntimeError(
+            "Duracion incorrecta del video: {} segundos".format(
+                duracion
+            )
+        )
+
+    print("Duracion comprobada:", duracion, "segundos.")
+
+
+# ==========================================
+# ENSAMBLAR VIDEO DEL CEREBRO
+# ==========================================
 
 def ensamblar_cerebro():
+
     carpeta_frames = os.path.join(
         "videos",
         "frames"
@@ -77,24 +180,32 @@ def ensamblar_cerebro():
         "ANIMAX_cerebro_%04d.png"
     )
 
-    archivos = [
-        os.path.join(
+    print("Comprobando los 1440 fotogramas...")
+
+    faltantes = []
+
+    for numero in range(1, 1441):
+
+        archivo = os.path.join(
             carpeta_frames,
             "ANIMAX_cerebro_{:04d}.png".format(numero)
         )
-        for numero in range(1, 1441)
-    ]
 
-    faltantes = [
-        archivo for archivo in archivos
-        if not os.path.isfile(archivo)
-    ]
+        if not os.path.isfile(archivo):
+            faltantes.append(numero)
 
     if faltantes:
         raise FileNotFoundError(
-            "Faltan fotogramas. Primer archivo faltante: "
-            + faltantes[0]
+            "Faltan fotogramas: {}".format(
+                faltantes[:20]
+            )
         )
+
+    print("Correcto: los 1440 fotogramas estan completos.")
+
+    # ======================================
+    # CREAR VIDEO BASE
+    # ======================================
 
     print("1. Uniendo los 1440 fotogramas...")
 
@@ -120,35 +231,111 @@ def ensamblar_cerebro():
 
     subprocess.run(comando, check=True)
 
-    if not os.path.isfile(video) or os.path.getsize(video) == 0:
-        raise RuntimeError("No se pudo crear el video base.")
+    if not os.path.isfile(video):
+        raise RuntimeError(
+            "No se pudo crear el video base."
+        )
+
+    if os.path.getsize(video) == 0:
+        raise RuntimeError(
+            "El video base esta vacio."
+        )
+
+    comprobar_duracion(video)
+
+    # ======================================
+    # GENERAR NARRACION
+    # ======================================
 
     print("2. Generando narracion...")
+
     ejecutar_python("generar_audio.py")
 
+    # ======================================
+    # GENERAR MUSICA
+    # ======================================
+
     print("3. Generando musica...")
+
     ejecutar_python("generar_musica.py")
 
+    # ======================================
+    # ENSAMBLAR VIDEO FINAL
+    # ======================================
+
     print("4. Ensamblando video final...")
+
     ejecutar_python("ensamblar_video.py")
 
-    print("ANIMAX WORLD: VIDEO COMPLETO GENERADO.")
+    # ======================================
+    # VALIDAR VIDEO FINAL
+    # ======================================
+
+    video_final = os.path.join(
+        "videos",
+        "ANIMAX_WORLD_CEREBRO_FINAL.mp4"
+    )
+
+    if not os.path.isfile(video_final):
+        raise RuntimeError(
+            "No se genero el video final."
+        )
+
+    if os.path.getsize(video_final) == 0:
+        raise RuntimeError(
+            "El video final esta vacio."
+        )
+
+    comprobar_duracion(video_final)
+
+    print("================================")
+    print("ANIMAX WORLD")
+    print("VIDEO COMPLETO GENERADO")
+    print("================================")
+
+
+# ==========================================
+# EJECUTAR GENERADOR
+# ==========================================
 
 def ejecutar_generador():
-    modo = os.environ.get("ANIMAX_MODO", "prueba")
+
+    modo = os.environ.get(
+        "ANIMAX_MODO",
+        "prueba"
+    )
 
     mostrar_menu()
+
     print("Modo seleccionado:", modo)
 
+    # ======================================
+    # PRUEBA
+    # ======================================
+
     if modo == "prueba":
-        print("Motor central funcionando correctamente.")
+
+        print(
+            "Motor central funcionando correctamente."
+        )
+
         return
 
+    # ======================================
+    # VIDEO 2D
+    # ======================================
+
     if modo == "2d":
-        duracion = os.environ.get("DURACION", "5")
+
+        duracion = os.environ.get(
+            "DURACION",
+            "5"
+        )
 
         if duracion not in ("5", "10"):
-            raise ValueError("Duracion no valida.")
+            raise ValueError(
+                "Duracion no valida."
+            )
 
         entorno = os.environ.copy()
         entorno["DURACION"] = duracion
@@ -158,13 +345,24 @@ def ejecutar_generador():
             env=entorno,
             check=True
         )
+
         return
 
-    if modo in ("3d_prueba", "3d_preview", "3d_completo"):
+    # ======================================
+    # CORAZON 3D
+    # ======================================
+
+    if modo in (
+        "3d_prueba",
+        "3d_preview",
+        "3d_completo"
+    ):
+
         argumentos = []
 
         if modo == "3d_prueba":
             argumentos = ["--prueba"]
+
         elif modo == "3d_preview":
             argumentos = ["--vista-previa"]
 
@@ -172,23 +370,49 @@ def ejecutar_generador():
             "escena_blender.py",
             argumentos
         )
+
         return
+
+    # ======================================
+    # CEREBRO - RENDER POR PARTES
+    # ======================================
 
     if modo == "cerebro_parte":
+
         renderizar_parte_cerebro()
+
         return
+
+    # ======================================
+    # CEREBRO - ENSAMBLAJE
+    # ======================================
 
     if modo == "cerebro_ensamblar":
+
         ensamblar_cerebro()
+
         return
 
+    # ======================================
+    # MODO NO PERMITIDO
+    # ======================================
+
     if modo == "cerebro_3d":
+
         raise RuntimeError(
             "Usa el flujo dividido de GitHub Actions "
             "para generar el cerebro."
         )
 
-    raise ValueError("Modo de generacion no valido.")
+    raise ValueError(
+        "Modo de generacion no valido."
+    )
+
+
+# ==========================================
+# INICIO DEL MOTOR
+# ==========================================
 
 if __name__ == "__main__":
+
     ejecutar_generador()
