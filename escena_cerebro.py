@@ -1,3 +1,4 @@
+
 import bpy
 import math
 import os
@@ -5,7 +6,7 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.3 - RENDER POR PARTES
+# Version 2.4 - GIRO 360 Y RENDER POR PARTES
 # COMPATIBLE BLENDER 5
 # ==========================================
 
@@ -101,7 +102,7 @@ fondo.inputs["Color"].default_value = (
 fondo.inputs["Strength"].default_value = 0.25
 
 # ==========================================
-# IMPORTAR CEREBRO 3D
+# IMPORTAR CEREBRO 3D EXISTENTE
 # ==========================================
 
 bpy.ops.import_scene.gltf(filepath=MODELO)
@@ -117,7 +118,7 @@ if not objetos:
     )
 
 # ==========================================
-# CENTRAR MODELO
+# CENTRAR Y ESCALAR MODELO
 # ==========================================
 
 for obj in objetos:
@@ -149,7 +150,7 @@ dimensiones = [
     for i in range(3)
 ]
 
-escala = 3.0 / max(dimensiones)
+escala = 2.7 / max(dimensiones)
 
 for obj in objetos:
     obj.scale *= escala
@@ -157,18 +158,93 @@ for obj in objetos:
 bpy.context.view_layer.update()
 
 # ==========================================
-# CAMARA CINEMATOGRAFICA
+# MATERIAL ANATOMICO DEL CEREBRO
+# ==========================================
+
+material_cerebro = bpy.data.materials.new(
+    "ANIMAX_Tejido_Cerebral_Natural"
+)
+
+material_cerebro.diffuse_color = (
+    0.58, 0.39, 0.36, 1
+)
+
+material_cerebro.use_nodes = True
+
+nodos = material_cerebro.node_tree.nodes
+bsdf = nodos.get("Principled BSDF")
+
+if bsdf:
+    bsdf.inputs["Base Color"].default_value = (
+        0.58, 0.39, 0.36, 1
+    )
+
+    bsdf.inputs["Roughness"].default_value = 0.68
+    bsdf.inputs["Metallic"].default_value = 0.0
+
+    # Subsuperficie para una apariencia
+    # mas suave y organica.
+
+    if "Subsurface Weight" in bsdf.inputs:
+        bsdf.inputs["Subsurface Weight"].default_value = 0.08
+
+    elif "Subsurface" in bsdf.inputs:
+        bsdf.inputs["Subsurface"].default_value = 0.08
+
+for obj in objetos:
+    obj.data.materials.clear()
+    obj.data.materials.append(material_cerebro)
+
+# ==========================================
+# CONTROLADOR DE ROTACION 360
+# ==========================================
+
+bpy.ops.object.empty_add(
+    type="PLAIN_AXES",
+    location=(0, 0, 0)
+)
+
+rotador = bpy.context.object
+rotador.name = "Controlador_Giro_360_Cerebro"
+
+matriz_inversa = rotador.matrix_world.inverted()
+
+for obj in objetos:
+    obj.parent = rotador
+    obj.matrix_parent_inverse = matriz_inversa
+
+rotador.rotation_mode = "XYZ"
+
+rotador.rotation_euler = (0, 0, 0)
+rotador.keyframe_insert(
+    data_path="rotation_euler",
+    frame=1
+)
+
+rotador.rotation_euler = (
+    0,
+    0,
+    math.tau
+)
+
+rotador.keyframe_insert(
+    data_path="rotation_euler",
+    frame=1440
+)
+
+# ==========================================
+# CAMARA FIJA Y CENTRADA
 # ==========================================
 
 bpy.ops.object.camera_add(
-    location=(0, -7, 2.2)
+    location=(0, -8.2, 0.35)
 )
 
 camera = bpy.context.object
-camera.name = "Camara_Cerebro"
+camera.name = "Camara_Cerebro_360"
 
 scene.camera = camera
-camera.data.lens = 48
+camera.data.lens = 42
 
 def mirar_al_centro(objeto):
     direccion = (
@@ -183,7 +259,7 @@ def mirar_al_centro(objeto):
 mirar_al_centro(camera)
 
 # ==========================================
-# ILUMINACION CINEMATOGRAFICA
+# ILUMINACION SUAVE Y CINEMATOGRAFICA
 # ==========================================
 
 def crear_luz(
@@ -213,54 +289,28 @@ def crear_luz(
     return luz
 
 crear_luz(
-    "Luz_Principal",
+    "Luz_Principal_Suave",
     (0, -4, 5),
     1100,
-    (0.55, 0.75, 1.0),
+    (1.0, 0.82, 0.72),
     5
 )
 
 crear_luz(
-    "Luz_Azul",
-    (4, 1, 2),
-    1400,
-    (0.05, 0.35, 1.0),
+    "Luz_Relleno_Neutral",
+    (-4, -2, 1),
+    750,
+    (0.75, 0.82, 1.0),
     4
 )
 
 crear_luz(
-    "Luz_Relleno",
-    (-4, -1, 0),
-    900,
-    (1.0, 0.25, 0.18),
-    3
+    "Luz_Contorno",
+    (3, 2, 3),
+    1000,
+    (0.55, 0.72, 1.0),
+    4
 )
-
-# ==========================================
-# MOVIMIENTO DE CAMARA
-# ==========================================
-
-posiciones = [
-    (1, (0, -7, 2.2)),
-    (360, (0.5, -6.2, 1.5)),
-    (720, (-0.5, -6.5, 2.5)),
-    (1080, (0.5, -6.4, 1.8)),
-    (1440, (0, -7, 2.2))
-]
-
-for frame, posicion in posiciones:
-    camera.location = posicion
-    mirar_al_centro(camera)
-
-    camera.keyframe_insert(
-        data_path="location",
-        frame=frame
-    )
-
-    camera.keyframe_insert(
-        data_path="rotation_euler",
-        frame=frame
-    )
 
 # ==========================================
 # MATERIALES LUMINOSOS PARA TEXTOS
@@ -280,7 +330,7 @@ def crear_material_luminoso(nombre, color):
     emision.inputs["Color"].default_value = (
         *color, 1
     )
-    emision.inputs["Strength"].default_value = 1.5
+    emision.inputs["Strength"].default_value = 1.2
 
     salida = nodos.new("ShaderNodeOutputMaterial")
 
@@ -298,7 +348,7 @@ AZUL = crear_material_luminoso(
 
 BLANCO = crear_material_luminoso(
     "ANIMAX_Blanco",
-    (0.85, 0.95, 1.0)
+    (0.90, 0.94, 1.0)
 )
 
 # ==========================================
@@ -368,6 +418,10 @@ def mostrar_texto(texto, inicio, final):
             except (AttributeError, TypeError):
                 pass
 
+# ==========================================
+# TITULOS Y DESCRIPCIONES
+# ==========================================
+
 def crear_momento(
     titulo,
     descripcion,
@@ -377,16 +431,16 @@ def crear_momento(
     texto_titulo = crear_texto(
         "Titulo_" + str(inicio),
         titulo,
-        (0, -0.75, -4),
-        0.25,
+        (0, 0.73, -4),
+        0.17,
         AZUL
     )
 
     texto_descripcion = crear_texto(
         "Descripcion_" + str(inicio),
         descripcion,
-        (0, -1.05, -4),
-        0.13,
+        (0, 0.48, -4),
+        0.105,
         BLANCO
     )
 
@@ -409,16 +463,16 @@ def crear_momento(
 intro = crear_texto(
     "ANIMAX_STUDIO",
     "ANIMAX STUDIO",
-    (0, 0.65, -4),
-    0.30,
+    (0, 0.72, -4),
+    0.22,
     AZUL
 )
 
 intro_subtitulo = crear_texto(
     "INTRO_CEREBRO",
     "CEREBRO HUMANO 3D",
-    (0, 0.30, -4),
-    0.19,
+    (0, 0.46, -4),
+    0.13,
     BLANCO
 )
 
@@ -498,16 +552,16 @@ crear_momento(
 cierre = crear_texto(
     "CIERRE_ANIMAX",
     "ANIMAX WORLD",
-    (0, 0.15, -4),
-    0.34,
+    (0, 0.72, -4),
+    0.24,
     AZUL
 )
 
 cierre_subtitulo = crear_texto(
     "CIERRE_CIENCIA",
     "DESCUBRE MAS CIENCIA",
-    (0, -0.20, -4),
-    0.17,
+    (0, 0.46, -4),
+    0.13,
     BLANCO
 )
 
@@ -531,15 +585,18 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.3")
+print("VERSION 2.4")
 print("Parte:", PARTE)
 print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
 print("FPS: 24")
 print("Formato: PNG")
-print("Escenas educativas: 7")
-print("Camara cinematografica: ACTIVADA")
-print("Textos luminosos: ACTIVADOS")
+print("Modelo GLB existente: ACTIVADO")
+print("Material anatomico: ACTIVADO")
+print("Rotacion 360 grados: ACTIVADA")
+print("Camara fija y centrada: ACTIVADA")
+print("Textos superiores: ACTIVADOS")
+print("Render por 3 partes: ACTIVADO")
 print("Iniciando render...")
 print("======================================")
 
