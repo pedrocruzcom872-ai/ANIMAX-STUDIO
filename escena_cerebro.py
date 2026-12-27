@@ -6,7 +6,7 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 1.1
+# Version 2.0 - ESCENAS EDUCATIVAS
 # ==========================================
 
 BASE = os.getcwd()
@@ -22,12 +22,18 @@ SALIDA = os.path.join(VIDEOS, "ANIMAX_cerebro_preview.mp4")
 if not os.path.exists(MODELO):
     raise FileNotFoundError("No se encontro assets/human-brain.glb")
 
+# ==========================================
 # LIMPIAR ESCENA
+# ==========================================
+
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
-# CONFIGURACION
 scene = bpy.context.scene
+
+# ==========================================
+# CONFIGURACION DEL MOTOR
+# ==========================================
 
 motores = {
     item.identifier
@@ -50,9 +56,20 @@ scene.frame_end = 1440
 
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
-scene.world.color = (0.008, 0.012, 0.025)
 
-# IMPORTAR MODELO
+# FONDO OSCURO
+if scene.world is None:
+    scene.world = bpy.data.worlds.new("Fondo_ANIMAX")
+
+scene.world.use_nodes = True
+fondo = scene.world.node_tree.nodes.get("Background")
+fondo.inputs["Color"].default_value = (0.003, 0.008, 0.025, 1)
+fondo.inputs["Strength"].default_value = 0.25
+
+# ==========================================
+# IMPORTAR CEREBRO 3D
+# ==========================================
+
 bpy.ops.import_scene.gltf(filepath=MODELO)
 
 objetos = [
@@ -64,10 +81,14 @@ if not objetos:
     raise RuntimeError("El modelo GLB no contiene mallas 3D.")
 
 # CENTRAR MODELO
+
 for obj in objetos:
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
-    bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+    bpy.ops.object.origin_set(
+        type="ORIGIN_GEOMETRY",
+        center="BOUNDS"
+    )
     obj.select_set(False)
 
 centro = sum(
@@ -92,38 +113,78 @@ for obj in objetos:
 
 bpy.context.view_layer.update()
 
-# CAMARA
+# ==========================================
+# CAMARA CINEMATOGRAFICA
+# ==========================================
+
 bpy.ops.object.camera_add(location=(0, -7, 2.2))
+
 camera = bpy.context.object
 camera.name = "Camara_Cerebro"
 scene.camera = camera
 camera.data.lens = 48
 
 def mirar_al_centro(objeto):
-    direccion = mathutils.Vector((0, 0, 0)) - objeto.location
-    objeto.rotation_euler = direccion.to_track_quat("-Z", "Y").to_euler()
+    direccion = (
+        mathutils.Vector((0, 0, 0)) - objeto.location
+    )
+    objeto.rotation_euler = direccion.to_track_quat(
+        "-Z", "Y"
+    ).to_euler()
 
 mirar_al_centro(camera)
 
-# ILUMINACION
+# ==========================================
+# ILUMINACION CINEMATOGRAFICA
+# ==========================================
+
 def crear_luz(nombre, ubicacion, potencia, color, tamano):
-    bpy.ops.object.light_add(type="AREA", location=ubicacion)
+    bpy.ops.object.light_add(
+        type="AREA",
+        location=ubicacion
+    )
+
     luz = bpy.context.object
     luz.name = nombre
     luz.data.energy = potencia
     luz.data.color = color
     luz.data.shape = "DISK"
     luz.data.size = tamano
+
     luz.rotation_euler = (
         mathutils.Vector((0, 0, 0)) - luz.location
     ).to_track_quat("-Z", "Y").to_euler()
+
     return luz
 
-crear_luz("Luz_Principal", (0, -4, 5), 1100, (0.55, 0.75, 1.0), 5)
-crear_luz("Luz_Azul", (4, 1, 2), 1400, (0.05, 0.35, 1.0), 4)
-crear_luz("Luz_Relleno", (-4, -1, 0), 900, (1.0, 0.25, 0.18), 3)
+crear_luz(
+    "Luz_Principal",
+    (0, -4, 5),
+    1100,
+    (0.55, 0.75, 1.0),
+    5
+)
 
-# ANIMACION DE CAMARA
+crear_luz(
+    "Luz_Azul",
+    (4, 1, 2),
+    1400,
+    (0.05, 0.35, 1.0),
+    4
+)
+
+crear_luz(
+    "Luz_Relleno",
+    (-4, -1, 0),
+    900,
+    (1.0, 0.25, 0.18),
+    3
+)
+
+# ==========================================
+# MOVIMIENTO DE CAMARA
+# ==========================================
+
 posiciones = [
     (1, (0, -7, 2.2)),
     (360, (0.5, -6.2, 1.5)),
@@ -135,43 +196,244 @@ posiciones = [
 for frame, posicion in posiciones:
     camera.location = posicion
     mirar_al_centro(camera)
-    camera.keyframe_insert(data_path="location", frame=frame)
-    camera.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-# TITULOS
-def crear_texto(nombre, contenido, ubicacion, tamano):
-    bpy.ops.object.text_add(location=ubicacion)
+    camera.keyframe_insert(
+        data_path="location",
+        frame=frame
+    )
+
+    camera.keyframe_insert(
+        data_path="rotation_euler",
+        frame=frame
+    )
+
+# ==========================================
+# MATERIALES LUMINOSOS PARA TEXTOS
+# ==========================================
+
+def crear_material_luminoso(nombre, color):
+    material = bpy.data.materials.new(nombre)
+    material.diffuse_color = (*color, 1)
+    material.use_nodes = True
+
+    nodos = material.node_tree.nodes
+    enlaces = material.node_tree.links
+
+    nodos.clear()
+
+    emision = nodos.new("ShaderNodeEmission")
+    emision.inputs["Color"].default_value = (*color, 1)
+    emision.inputs["Strength"].default_value = 1.5
+
+    salida = nodos.new("ShaderNodeOutputMaterial")
+    enlaces.new(
+        emision.outputs["Emission"],
+        salida.inputs["Surface"]
+    )
+
+    return material
+
+AZUL = crear_material_luminoso(
+    "ANIMAX_Azul",
+    (0.0, 0.75, 1.0)
+)
+
+BLANCO = crear_material_luminoso(
+    "ANIMAX_Blanco",
+    (0.85, 0.95, 1.0)
+)
+
+# ==========================================
+# TEXTOS EN PANTALLA
+# ==========================================
+
+def crear_texto(
+    nombre,
+    contenido,
+    posicion,
+    tamano,
+    material
+):
+    bpy.ops.object.text_add()
+
     texto = bpy.context.object
     texto.name = nombre
     texto.data.body = contenido
     texto.data.size = tamano
-    texto.data.extrude = 0.003
     texto.data.align_x = "CENTER"
     texto.data.align_y = "CENTER"
-    texto.rotation_euler = (math.radians(90), 0, 0)
+    texto.data.extrude = 0
+
+    texto.data.materials.append(material)
+
+    # TEXTO FIJO EN LA PANTALLA
+    texto.parent = camera
+    texto.location = posicion
+    texto.rotation_euler = (0, 0, 0)
+
     return texto
 
-titulo = crear_texto(
-    "Titulo",
-    "ANIMAX STUDIO",
-    (0, -2.0, 2.6),
-    0.32
-)
-
-subtitulo = crear_texto(
-    "Subtitulo",
-    "CEREBRO HUMANO 3D",
-    (0, -2.0, 2.2),
-    0.20
-)
-
-for texto in (titulo, subtitulo):
+def mostrar_texto(texto, inicio, final):
     texto.hide_render = True
-    texto.keyframe_insert(data_path="hide_render", frame=1)
-    texto.hide_render = False
-    texto.keyframe_insert(data_path="hide_render", frame=48)
+    texto.keyframe_insert(
+        data_path="hide_render",
+        frame=1
+    )
 
+    texto.hide_render = False
+    texto.keyframe_insert(
+        data_path="hide_render",
+        frame=inicio
+    )
+
+    texto.hide_render = True
+    texto.keyframe_insert(
+        data_path="hide_render",
+        frame=final + 1
+    )
+
+    # VISIBILIDAD SIN INTERPOLACION
+    if texto.animation_data and texto.animation_data.action:
+        for curva in texto.animation_data.action.fcurves:
+            for punto in curva.keyframe_points:
+                punto.interpolation = "CONSTANT"
+
+def crear_momento(titulo, descripcion, inicio, final):
+    texto_titulo = crear_texto(
+        "Titulo_" + str(inicio),
+        titulo,
+        (0, -0.75, -4),
+        0.25,
+        AZUL
+    )
+
+    texto_descripcion = crear_texto(
+        "Descripcion_" + str(inicio),
+        descripcion,
+        (0, -1.05, -4),
+        0.13,
+        BLANCO
+    )
+
+    mostrar_texto(texto_titulo, inicio, final)
+    mostrar_texto(texto_descripcion, inicio, final)
+
+# ==========================================
+# INTRODUCCION
+# ==========================================
+
+intro = crear_texto(
+    "ANIMAX_STUDIO",
+    "ANIMAX STUDIO",
+    (0, 0.65, -4),
+    0.30,
+    AZUL
+)
+
+intro_subtitulo = crear_texto(
+    "INTRO_CEREBRO",
+    "CEREBRO HUMANO 3D",
+    (0, 0.30, -4),
+    0.19,
+    BLANCO
+)
+
+mostrar_texto(intro, 1, 168)
+mostrar_texto(intro_subtitulo, 1, 168)
+
+# ==========================================
+# MOMENTO 1 - CENTRO DE CONTROL
+# ==========================================
+
+crear_momento(
+    "EL CENTRO DE CONTROL",
+    "Coordina numerosas funciones del organismo.",
+    169,
+    360
+)
+
+# ==========================================
+# MOMENTO 2 - REGIONES
+# ==========================================
+
+crear_momento(
+    "REGIONES DEL CEREBRO",
+    "Distintas regiones trabajan de manera coordinada.",
+    361,
+    552
+)
+
+# ==========================================
+# MOMENTO 3 - NEURONAS
+# ==========================================
+
+crear_momento(
+    "MILLONES DE NEURONAS",
+    "Las neuronas reciben y transmiten informacion.",
+    553,
+    744
+)
+
+# ==========================================
+# MOMENTO 4 - MEMORIA
+# ==========================================
+
+crear_momento(
+    "MEMORIA Y APRENDIZAJE",
+    "El cerebro participa en recordar y aprender.",
+    745,
+    936
+)
+
+# ==========================================
+# MOMENTO 5 - MOVIMIENTO
+# ==========================================
+
+crear_momento(
+    "MOVIMIENTO Y SENSACIONES",
+    "Procesa informacion y coordina respuestas.",
+    937,
+    1128
+)
+
+# ==========================================
+# MOMENTO 6 - FUNCIONES VITALES
+# ==========================================
+
+crear_momento(
+    "FUNCIONES VITALES",
+    "Participa en la respiracion y el ritmo cardiaco.",
+    1129,
+    1320
+)
+
+# ==========================================
+# CIERRE ANIMAX WORLD
+# ==========================================
+
+cierre = crear_texto(
+    "CIERRE_ANIMAX",
+    "ANIMAX WORLD",
+    (0, 0.15, -4),
+    0.34,
+    AZUL
+)
+
+cierre_subtitulo = crear_texto(
+    "CIERRE_CIENCIA",
+    "DESCUBRE MAS CIENCIA",
+    (0, -0.20, -4),
+    0.17,
+    BLANCO
+)
+
+mostrar_texto(cierre, 1321, 1440)
+mostrar_texto(cierre_subtitulo, 1321, 1440)
+
+# ==========================================
 # EXPORTAR VIDEO
+# ==========================================
+
 scene.render.image_settings.file_format = "FFMPEG"
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"
@@ -179,10 +441,16 @@ scene.render.filepath = SALIDA
 
 scene.frame_set(1)
 
+print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
+print("VERSION 2.0")
 print("Duracion: 60 segundos")
 print("Resolucion: 1920x1080 al 50%")
+print("Escenas educativas: 7")
+print("Camara cinematografica: ACTIVADA")
+print("Textos luminosos: ACTIVADOS")
 print("Iniciando render...")
+print("======================================")
 
 bpy.ops.render.render(animation=True)
 
