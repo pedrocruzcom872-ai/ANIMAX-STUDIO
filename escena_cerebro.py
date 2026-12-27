@@ -6,7 +6,7 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.1 - COMPATIBLE BLENDER 5
+# Version 2.2 - COMPATIBLE BLENDER 5
 # ==========================================
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -502,10 +502,15 @@ mostrar_texto(cierre_subtitulo, 1321, 1440)
 
 # ==========================================
 # EXPORTAR VIDEO
+# COMPATIBLE CON BLENDER 5.0.1
 # ==========================================
 
+scene.render.image_settings.media_type = "VIDEO"
+scene.render.image_settings.file_format = "FFMPEG"
 scene.render.image_settings.color_mode = "RGB"
+
 scene.render.filepath = SALIDA
+
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"
 scene.render.ffmpeg.constant_rate_factor = "HIGH"
@@ -515,7 +520,7 @@ scene.frame_set(1)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.1")
+print("VERSION 2.2")
 print("Duracion: 60 segundos")
 print("Resolucion: 1920x1080 al 50%")
 print("Escenas educativas: 7")
