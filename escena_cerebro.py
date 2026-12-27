@@ -16,7 +16,7 @@ VIDEOS = os.path.join(BASE, "videos")
 os.makedirs(ASSETS, exist_ok=True)
 os.makedirs(VIDEOS, exist_ok=True)
 
-MODELO = os.path.join(ASSETS, "human-brain.glb")
+MODELO = os.path.join(ASSETS, "anatomical-human-brain-white.glb")
 SALIDA = os.path.join(VIDEOS, "ANIMAX_cerebro_preview.mp4")
 
 if not os.path.exists(MODELO):
