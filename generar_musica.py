@@ -5,10 +5,11 @@ import numpy as np
 
 # ==========================================
 # ANIMAX STUDIO - GENERADOR DE MUSICA
-# Version 1.0
+# Version 1.1 - DOCUMENTAL
 # ==========================================
 
 CARPETA = "videos"
+
 ARCHIVO = os.path.join(
     CARPETA,
     "ANIMAX_musica_documental.wav"
@@ -26,7 +27,6 @@ def crear_musica():
 
     musica = np.zeros(total, dtype=np.float64)
 
-    # Acordes ambientales originales
     acordes = [
         [130.81, 164.81, 196.00],
         [110.00, 138.59, 164.81],
@@ -35,6 +35,7 @@ def crear_musica():
     ]
 
     duracion_acorde = 15
+    transicion = 2.5
 
     for numero, notas in enumerate(acordes):
 
@@ -48,34 +49,54 @@ def crear_musica():
 
         t = tiempo[mascara] - inicio
 
-        envolvente = np.sin(
-            np.pi * t / duracion_acorde
-        ) ** 0.5
+        # TRANSICIONES SUAVES
+        entrada = np.minimum(t / transicion, 1)
 
+        salida = np.minimum(
+            (duracion_acorde - t) / transicion,
+            1
+        )
+
+        envolvente = np.minimum(entrada, salida)
+
+        # CAPAS ARMONICAS
         for frecuencia in notas:
 
-            onda = np.sin(
+            fundamental = np.sin(
                 2 * np.pi * frecuencia * t
             )
 
-            armonicos = 0.25 * np.sin(
+            armonico = 0.30 * np.sin(
                 2 * np.pi * frecuencia * 2 * t
             )
 
-            musica[mascara] += (
-                onda + armonicos
-            ) * envolvente * 0.07
+            armonico_suave = 0.12 * np.sin(
+                2 * np.pi * frecuencia * 3 * t
+            )
 
-    # Movimiento ambiental suave
+            onda = (
+                fundamental +
+                armonico +
+                armonico_suave
+            )
+
+            musica[mascara] += (
+                onda * envolvente * 0.035
+            )
+
+    # AMBIENTE SUAVE
     pulso = (
-        0.85 +
-        0.15 * np.sin(2 * np.pi * 0.08 * tiempo)
+        0.92 +
+        0.08 * np.sin(
+            2 * np.pi * 0.06 * tiempo
+        )
     )
 
     musica *= pulso
 
-    # Entrada y salida gradual
+    # FUNDIDO GENERAL
     entrada = np.minimum(tiempo / 4, 1)
+
     salida = np.minimum(
         (DURACION - tiempo) / 5,
         1
@@ -83,19 +104,21 @@ def crear_musica():
 
     musica *= entrada * salida
 
-    # Normalizar volumen
+    # NORMALIZACION CONTROLADA
     pico = np.max(np.abs(musica))
 
     if pico > 0:
-        musica = musica / pico * 0.18
+        musica = musica / pico * 0.16
 
-    # Convertir a audio de 16 bits
     audio = np.int16(
         musica * 32767
     )
 
-    # Guardar WAV estéreo
-    estereo = np.column_stack((audio, audio))
+    # ESTEREO
+    estereo = np.column_stack((
+        audio,
+        audio
+    ))
 
     with wave.open(ARCHIVO, "wb") as archivo:
 
@@ -109,9 +132,12 @@ def crear_musica():
 
     print("================================")
     print("ANIMAX STUDIO - MUSICA")
+    print("VERSION 1.1")
     print("================================")
-    print("Musica original generada.")
+    print("Musica documental generada.")
     print("Duracion:", DURACION, "segundos")
+    print("Frecuencia:", FRECUENCIA, "Hz")
+    print("Canales: Estereo")
     print("Archivo:", ARCHIVO)
 
 if __name__ == "__main__":
