@@ -5,7 +5,7 @@ import edge_tts
 
 # ==========================================
 # ANIMAX STUDIO - GENERADOR DE VOZ
-# Version 1.0
+# Version 1.1
 # ==========================================
 
 VOZ = "es-MX-JorgeNeural"
@@ -52,10 +52,13 @@ async def generar_narracion():
         GUION,
         VOZ,
         rate=VELOCIDAD,
-        pitch=TONO
+        pitch=TONO,
+        boundary="SentenceBoundary"
     )
 
     subtitulos = edge_tts.SubMaker()
+    fragmentos_audio = 0
+    fragmentos_subtitulos = 0
 
     with open(ARCHIVO_AUDIO, "wb") as audio:
 
@@ -63,9 +66,17 @@ async def generar_narracion():
 
             if fragmento["type"] == "audio":
                 audio.write(fragmento["data"])
+                fragmentos_audio += 1
 
-            elif fragmento["type"] == "WordBoundary":
+            elif fragmento["type"] == "SentenceBoundary":
                 subtitulos.feed(fragmento)
+                fragmentos_subtitulos += 1
+
+    if fragmentos_audio == 0:
+        raise RuntimeError("No se genero audio.")
+
+    if fragmentos_subtitulos == 0:
+        raise RuntimeError("No se generaron subtitulos.")
 
     with open(
         ARCHIVO_SUBTITULOS,
@@ -79,9 +90,11 @@ async def generar_narracion():
     print("ANIMAX STUDIO - GENERADOR DE VOZ")
     print("================================")
     print("Voz:", VOZ)
-    print("Narracion generada correctamente.")
+    print("Fragmentos de audio:", fragmentos_audio)
+    print("Subtitulos:", fragmentos_subtitulos)
     print("Audio:", ARCHIVO_AUDIO)
     print("Subtitulos:", ARCHIVO_SUBTITULOS)
+    print("GENERACION COMPLETADA")
 
 if __name__ == "__main__":
     asyncio.run(generar_narracion())
