@@ -6,21 +6,30 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.0 - ESCENAS EDUCATIVAS
+# Version 2.1 - COMPATIBLE BLENDER 5
 # ==========================================
 
-BASE = os.getcwd()
+BASE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(BASE, "assets")
 VIDEOS = os.path.join(BASE, "videos")
 
 os.makedirs(ASSETS, exist_ok=True)
 os.makedirs(VIDEOS, exist_ok=True)
 
-MODELO = os.path.join(ASSETS, "anatomical-human-brain-white.glb")
-SALIDA = os.path.join(VIDEOS, "ANIMAX_cerebro_preview.mp4")
+MODELO = os.path.join(
+    ASSETS,
+    "anatomical-human-brain-white.glb"
+)
+
+SALIDA = os.path.join(
+    VIDEOS,
+    "ANIMAX_cerebro_preview.mp4"
+)
 
 if not os.path.exists(MODELO):
-    raise FileNotFoundError("No se encontro assets/human-brain.glb")
+    raise FileNotFoundError(
+        "No se encontro el modelo: " + MODELO
+    )
 
 # ==========================================
 # LIMPIAR ESCENA
@@ -45,7 +54,9 @@ if "BLENDER_EEVEE_NEXT" in motores:
 elif "BLENDER_EEVEE" in motores:
     scene.render.engine = "BLENDER_EEVEE"
 else:
-    raise RuntimeError("No se encontro un motor EEVEE compatible.")
+    raise RuntimeError(
+        "No se encontro un motor EEVEE compatible."
+    )
 
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
@@ -57,13 +68,19 @@ scene.frame_end = 1440
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 
+# ==========================================
 # FONDO OSCURO
+# ==========================================
+
 if scene.world is None:
     scene.world = bpy.data.worlds.new("Fondo_ANIMAX")
 
 scene.world.use_nodes = True
+
 fondo = scene.world.node_tree.nodes.get("Background")
-fondo.inputs["Color"].default_value = (0.003, 0.008, 0.025, 1)
+fondo.inputs["Color"].default_value = (
+    0.003, 0.008, 0.025, 1
+)
 fondo.inputs["Strength"].default_value = 0.25
 
 # ==========================================
@@ -78,21 +95,30 @@ objetos = [
 ]
 
 if not objetos:
-    raise RuntimeError("El modelo GLB no contiene mallas 3D.")
+    raise RuntimeError(
+        "El modelo GLB no contiene mallas 3D."
+    )
 
+# ==========================================
 # CENTRAR MODELO
+# ==========================================
 
 for obj in objetos:
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
+
     bpy.ops.object.origin_set(
         type="ORIGIN_GEOMETRY",
         center="BOUNDS"
     )
+
     obj.select_set(False)
 
 centro = sum(
-    (obj.matrix_world.translation for obj in objetos),
+    (
+        obj.matrix_world.translation
+        for obj in objetos
+    ),
     mathutils.Vector((0, 0, 0))
 ) / len(objetos)
 
@@ -117,20 +143,25 @@ bpy.context.view_layer.update()
 # CAMARA CINEMATOGRAFICA
 # ==========================================
 
-bpy.ops.object.camera_add(location=(0, -7, 2.2))
+bpy.ops.object.camera_add(
+    location=(0, -7, 2.2)
+)
 
 camera = bpy.context.object
 camera.name = "Camara_Cerebro"
+
 scene.camera = camera
 camera.data.lens = 48
 
 def mirar_al_centro(objeto):
     direccion = (
-        mathutils.Vector((0, 0, 0)) - objeto.location
+        mathutils.Vector((0, 0, 0))
+        - objeto.location
     )
-    objeto.rotation_euler = direccion.to_track_quat(
-        "-Z", "Y"
-    ).to_euler()
+
+    objeto.rotation_euler = (
+        direccion.to_track_quat("-Z", "Y").to_euler()
+    )
 
 mirar_al_centro(camera)
 
@@ -138,7 +169,13 @@ mirar_al_centro(camera)
 # ILUMINACION CINEMATOGRAFICA
 # ==========================================
 
-def crear_luz(nombre, ubicacion, potencia, color, tamano):
+def crear_luz(
+    nombre,
+    ubicacion,
+    potencia,
+    color,
+    tamano
+):
     bpy.ops.object.light_add(
         type="AREA",
         location=ubicacion
@@ -152,7 +189,8 @@ def crear_luz(nombre, ubicacion, potencia, color, tamano):
     luz.data.size = tamano
 
     luz.rotation_euler = (
-        mathutils.Vector((0, 0, 0)) - luz.location
+        mathutils.Vector((0, 0, 0))
+        - luz.location
     ).to_track_quat("-Z", "Y").to_euler()
 
     return luz
@@ -222,10 +260,13 @@ def crear_material_luminoso(nombre, color):
     nodos.clear()
 
     emision = nodos.new("ShaderNodeEmission")
-    emision.inputs["Color"].default_value = (*color, 1)
+    emision.inputs["Color"].default_value = (
+        *color, 1
+    )
     emision.inputs["Strength"].default_value = 1.5
 
     salida = nodos.new("ShaderNodeOutputMaterial")
+
     enlaces.new(
         emision.outputs["Emission"],
         salida.inputs["Surface"]
@@ -273,7 +314,13 @@ def crear_texto(
 
     return texto
 
+# ==========================================
+# VISIBILIDAD DE TEXTOS
+# COMPATIBLE CON BLENDER 5.0.1
+# ==========================================
+
 def mostrar_texto(texto, inicio, final):
+
     texto.hide_render = True
     texto.keyframe_insert(
         data_path="hide_render",
@@ -292,13 +339,27 @@ def mostrar_texto(texto, inicio, final):
         frame=final + 1
     )
 
-    # VISIBILIDAD SIN INTERPOLACION
-    if texto.animation_data and texto.animation_data.action:
-        for curva in texto.animation_data.action.fcurves:
-            for punto in curva.keyframe_points:
-                punto.interpolation = "CONSTANT"
+    # INTERPOLACION CONSTANTE
+    if texto.animation_data:
+        action = texto.animation_data.action
 
-def crear_momento(titulo, descripcion, inicio, final):
+        if action:
+            try:
+                for capa in action.layers:
+                    for tira in capa.strips:
+                        for bolsa in tira.channelbags:
+                            for curva in bolsa.fcurves:
+                                for punto in curva.keyframe_points:
+                                    punto.interpolation = "CONSTANT"
+            except (AttributeError, TypeError):
+                pass
+
+def crear_momento(
+    titulo,
+    descripcion,
+    inicio,
+    final
+):
     texto_titulo = crear_texto(
         "Titulo_" + str(inicio),
         titulo,
@@ -315,8 +376,17 @@ def crear_momento(titulo, descripcion, inicio, final):
         BLANCO
     )
 
-    mostrar_texto(texto_titulo, inicio, final)
-    mostrar_texto(texto_descripcion, inicio, final)
+    mostrar_texto(
+        texto_titulo,
+        inicio,
+        final
+    )
+
+    mostrar_texto(
+        texto_descripcion,
+        inicio,
+        final
+    )
 
 # ==========================================
 # INTRODUCCION
@@ -443,7 +513,7 @@ scene.frame_set(1)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.0")
+print("VERSION 2.1")
 print("Duracion: 60 segundos")
 print("Resolucion: 1920x1080 al 50%")
 print("Escenas educativas: 7")
