@@ -1,11 +1,10 @@
-
 name: ANIMAX STUDIO - Motor Central
 
 on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "Sistema de generación"
+        description: "Sistema de generacion"
         required: true
         default: prueba
         type: choice
@@ -18,7 +17,7 @@ on:
           - cerebro_3d
 
       duracion:
-        description: "Duración para videos 2D"
+        description: "Duracion para videos 2D"
         required: true
         default: "5"
         type: choice
@@ -27,7 +26,14 @@ on:
           - "10"
 
 jobs:
+
+  # ========================================
+  # MODOS ANTERIORES
+  # ========================================
+
   generar:
+    if: ${{ inputs.modo != 'cerebro_3d' }}
+
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
@@ -46,7 +52,7 @@ jobs:
           sudo apt-get install -y blender libegl1 libgl1 ffmpeg python3-numpy
           pip install -r requirements.txt
 
-      - name: Comprobar herramientas de video
+      - name: Comprobar herramientas
         run: |
           blender --version
           ffmpeg -version
@@ -94,8 +100,110 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Guardar video final del cerebro
-        if: ${{ inputs.modo == 'cerebro_3d' }}
+  # ========================================
+  # RENDER DEL CEREBRO - TRES PARTES
+  # ========================================
+
+  renderizar_cerebro:
+    if: ${{ inputs.modo == 'cerebro_3d' }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    strategy:
+      fail-fast: false
+      matrix:
+        parte:
+          - numero: 1
+            inicio: 1
+            final: 480
+
+          - numero: 2
+            inicio: 481
+            final: 960
+
+          - numero: 3
+            inicio: 961
+            final: 1440
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 ffmpeg python3-numpy
+
+      - name: Comprobar Blender
+        run: blender --version
+
+      - name: Renderizar parte del cerebro
+        env:
+          ANIMAX_MODO: cerebro_parte
+          ANIMAX_PARTE: ${{ matrix.parte.numero }}
+          ANIMAX_FRAME_START: ${{ matrix.parte.inicio }}
+          ANIMAX_FRAME_END: ${{ matrix.parte.final }}
+        run: python motor_animax.py
+
+      - name: Guardar fotogramas de la parte
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-cerebro-parte-${{ matrix.parte.numero }}
+          path: videos/frames/ANIMAX_cerebro_*.png
+          if-no-files-found: error
+          retention-days: 1
+
+  # ========================================
+  # REUNIR PARTES Y PRODUCIR VIDEO FINAL
+  # ========================================
+
+  ensamblar_cerebro:
+    if: ${{ inputs.modo == 'cerebro_3d' }}
+
+    needs: renderizar_cerebro
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+
+      - name: Descargar las tres partes
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ANIMAX-cerebro-parte-*
+          path: videos/frames
+          merge-multiple: true
+
+      - name: Comprobar fotogramas
+        run: |
+          echo "Fotogramas descargados:"
+          find videos/frames -name 'ANIMAX_cerebro_*.png' | wc -l
+
+      - name: Crear video y ensamblar produccion
+        env:
+          ANIMAX_MODO: cerebro_ensamblar
+        run: python motor_animax.py
+
+      - name: Guardar video final
         uses: actions/upload-artifact@v4
         with:
           name: ANIMAX-WORLD-CEREBRO-FINAL
