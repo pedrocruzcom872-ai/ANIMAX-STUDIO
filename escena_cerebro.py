@@ -1,4 +1,3 @@
-
 import bpy
 import math
 import os
@@ -6,25 +5,43 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# Version 2.2 - COMPATIBLE BLENDER 5
+# Version 2.3 - RENDER POR PARTES
+# COMPATIBLE BLENDER 5
 # ==========================================
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(BASE, "assets")
 VIDEOS = os.path.join(BASE, "videos")
+FRAMES = os.path.join(VIDEOS, "frames")
 
 os.makedirs(ASSETS, exist_ok=True)
 os.makedirs(VIDEOS, exist_ok=True)
+os.makedirs(FRAMES, exist_ok=True)
 
 MODELO = os.path.join(
     ASSETS,
     "anatomical-human-brain-white.glb"
 )
 
-SALIDA = os.path.join(
-    VIDEOS,
-    "ANIMAX_cerebro_preview.mp4"
+PARTE = os.environ.get("ANIMAX_PARTE", "1")
+FRAME_INICIO = int(
+    os.environ.get("ANIMAX_FRAME_START", "1")
 )
+FRAME_FINAL = int(
+    os.environ.get("ANIMAX_FRAME_END", "480")
+)
+
+RANGOS = {
+    "1": (1, 480),
+    "2": (481, 960),
+    "3": (961, 1440)
+}
+
+if PARTE not in RANGOS:
+    raise ValueError("Parte de render no valida.")
+
+if (FRAME_INICIO, FRAME_FINAL) != RANGOS[PARTE]:
+    raise ValueError("Intervalo de fotogramas incorrecto.")
 
 if not os.path.exists(MODELO):
     raise FileNotFoundError(
@@ -307,7 +324,6 @@ def crear_texto(
 
     texto.data.materials.append(material)
 
-    # TEXTO FIJO EN LA PANTALLA
     texto.parent = camera
     texto.location = posicion
     texto.rotation_euler = (0, 0, 0)
@@ -316,7 +332,6 @@ def crear_texto(
 
 # ==========================================
 # VISIBILIDAD DE TEXTOS
-# COMPATIBLE CON BLENDER 5.0.1
 # ==========================================
 
 def mostrar_texto(texto, inicio, final):
@@ -339,7 +354,6 @@ def mostrar_texto(texto, inicio, final):
         frame=final + 1
     )
 
-    # INTERPOLACION CONSTANTE
     if texto.animation_data:
         action = texto.animation_data.action
 
@@ -501,34 +515,38 @@ mostrar_texto(cierre, 1321, 1440)
 mostrar_texto(cierre_subtitulo, 1321, 1440)
 
 # ==========================================
-# EXPORTAR VIDEO
-# COMPATIBLE CON BLENDER 5.0.1
+# CONFIGURAR SALIDA PNG
 # ==========================================
 
-scene.render.image_settings.media_type = "VIDEO"
-scene.render.image_settings.file_format = "FFMPEG"
+scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
+scene.render.use_file_extension = True
 
-scene.render.filepath = SALIDA
+scene.render.filepath = os.path.join(
+    FRAMES,
+    "ANIMAX_cerebro_"
+)
 
-scene.render.ffmpeg.format = "MPEG4"
-scene.render.ffmpeg.codec = "H264"
-scene.render.ffmpeg.constant_rate_factor = "HIGH"
-scene.render.ffmpeg.ffmpeg_preset = "GOOD"
-
-scene.frame_set(1)
+scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.2")
-print("Duracion: 60 segundos")
-print("Resolucion: 1920x1080 al 50%")
+print("VERSION 2.3")
+print("Parte:", PARTE)
+print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
+print("Resolucion: 960x540")
+print("FPS: 24")
+print("Formato: PNG")
 print("Escenas educativas: 7")
 print("Camara cinematografica: ACTIVADA")
 print("Textos luminosos: ACTIVADOS")
 print("Iniciando render...")
 print("======================================")
 
-bpy.ops.render.render(animation=True)
+bpy.ops.render.render(
+    animation=True,
+    frame_start=FRAME_INICIO,
+    frame_end=FRAME_FINAL
+)
 
-print("VIDEO DEL CEREBRO GENERADO:", SALIDA)
+print("PARTE", PARTE, "COMPLETADA.")
