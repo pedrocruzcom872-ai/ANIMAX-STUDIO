@@ -504,10 +504,12 @@ mostrar_texto(cierre_subtitulo, 1321, 1440)
 # EXPORTAR VIDEO
 # ==========================================
 
-scene.render.image_settings.file_format = "FFMPEG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.filepath = SALIDA
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"
-scene.render.filepath = SALIDA
+scene.render.ffmpeg.constant_rate_factor = "HIGH"
+scene.render.ffmpeg.ffmpeg_preset = "GOOD"
 
 scene.frame_set(1)
 
