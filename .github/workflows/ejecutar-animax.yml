@@ -88,11 +88,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Guardar video del cerebro
+      - name: Guardar video final del cerebro
         if: ${{ inputs.modo == 'cerebro_3d' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ANIMAX-cerebro-3D
-          path: videos/ANIMAX_cerebro_preview.mp4
+          name: ANIMAX-WORLD-CEREBRO-FINAL
+          path: videos/ANIMAX_WORLD_CEREBRO_FINAL.mp4
           if-no-files-found: error
           retention-days: 7
