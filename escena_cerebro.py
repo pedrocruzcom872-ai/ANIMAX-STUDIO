@@ -1,3 +1,4 @@
+
 import bpy
 import math
 import os
@@ -5,8 +6,8 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# VERSION 2.9
-# MATERIAL NATURAL Y GIRO 360
+# VERSION 3.0
+# MATERIAL NATURAL Y TEXTOS REORGANIZADOS
 # COMPATIBLE CON BLENDER 5
 # ==========================================
 
@@ -250,7 +251,8 @@ rotador.scale = (
 bpy.context.view_layer.update()
 
 # ==========================================
-# MATERIAL ANATOMICO NATURAL - VERSION 2.9
+# MATERIAL ANATOMICO NATURAL
+# CONSERVADO DE VERSION 2.9
 # ==========================================
 
 material_cerebro = bpy.data.materials.new(
@@ -375,7 +377,8 @@ mirar_al_punto(
 )
 
 # ==========================================
-# ILUMINACION CINEMATOGRAFICA AJUSTADA
+# ILUMINACION CINEMATOGRAFICA
+# CONSERVADA DE VERSION 2.9
 # ==========================================
 
 def crear_luz(
@@ -490,6 +493,20 @@ BLANCO = crear_material_luminoso(
 )
 
 # ==========================================
+# DISTRIBUCION PROFESIONAL DE TEXTOS
+# VERSION 3.0
+# ==========================================
+
+Y_TITULO = 0.76
+Y_DESCRIPCION = 0.60
+
+TAMANO_TITULO = 0.14
+TAMANO_DESCRIPCION = 0.075
+
+TAMANO_INTRO = 0.145
+TAMANO_INTRO_SUBTITULO = 0.085
+
+# ==========================================
 # CREAR TEXTO
 # ==========================================
 
@@ -566,16 +583,16 @@ def crear_momento(
     texto_titulo = crear_texto(
         "Titulo_" + str(inicio),
         titulo,
-        (0, 0.91, -4),
-        0.13,
+        (0, Y_TITULO, -4),
+        TAMANO_TITULO,
         AZUL
     )
 
     texto_descripcion = crear_texto(
         "Descripcion_" + str(inicio),
         descripcion,
-        (0, 0.70, -4),
-        0.078,
+        (0, Y_DESCRIPCION, -4),
+        TAMANO_DESCRIPCION,
         BLANCO
     )
 
@@ -598,16 +615,16 @@ def crear_momento(
 intro = crear_texto(
     "ANIMAX_STUDIO",
     "ANIMAX STUDIO",
-    (0, 0.91, -4),
-    0.17,
+    (0, Y_TITULO, -4),
+    TAMANO_INTRO,
     AZUL
 )
 
 intro_subtitulo = crear_texto(
     "INTRO_CEREBRO",
     "CEREBRO HUMANO 3D",
-    (0, 0.69, -4),
-    0.10,
+    (0, Y_DESCRIPCION, -4),
+    TAMANO_INTRO_SUBTITULO,
     BLANCO
 )
 
@@ -696,16 +713,16 @@ crear_momento(
 cierre = crear_texto(
     "CIERRE_ANIMAX",
     "ANIMAX WORLD",
-    (0, 0.91, -4),
-    0.18,
+    (0, Y_TITULO, -4),
+    TAMANO_INTRO,
     AZUL
 )
 
 cierre_subtitulo = crear_texto(
     "CIERRE_CIENCIA",
     "DESCUBRE MAS CIENCIA",
-    (0, 0.69, -4),
-    0.10,
+    (0, Y_DESCRIPCION, -4),
+    TAMANO_INTRO_SUBTITULO,
     BLANCO
 )
 
@@ -742,7 +759,7 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.9")
+print("VERSION 3.0")
 
 if PRUEBA:
     print("MODO: PRUEBA CORTA")
@@ -755,11 +772,11 @@ print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
 print("FPS: 24")
 print("Modelo GLB existente: ACTIVADO")
-print("Material natural: VERSION 2.9")
-print("Iluminacion ajustada: ACTIVADA")
+print("Material natural: CONSERVADO")
+print("Iluminacion: CONSERVADA")
 print("Centrado: ACTIVADO")
 print("Controlador de giro: ACTIVADO")
-print("Textos con drivers: ACTIVADOS")
+print("Textos reorganizados: VERSION 3.0")
 print("======================================")
 
 # ==========================================
@@ -799,4 +816,3 @@ print("======================================")
 print("RENDER COMPLETADO CORRECTAMENTE")
 print("Fotogramas verificados:", FRAME_FINAL - FRAME_INICIO + 1)
 print("======================================")
-
