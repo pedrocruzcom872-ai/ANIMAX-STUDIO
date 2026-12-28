@@ -6,8 +6,9 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# VERSION 2.7
-# GIRO POR CONTROLADOR Y TEXTOS CON DRIVERS
+# VERSION 2.8
+# GIRO 360, PRUEBA CORTA Y PRODUCCION
+# COMPATIBLE CON BLENDER 5
 # ==========================================
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +39,10 @@ RANGOS = {
     "3": (961, 1440)
 }
 
+# ==========================================
+# CONFIGURAR INTERVALO
+# ==========================================
+
 if PRUEBA:
 
     FRAME_INICIO = int(
@@ -48,8 +53,12 @@ if PRUEBA:
         os.environ.get("ANIMAX_FRAME_END", "48")
     )
 
-    if not (1 <= FRAME_INICIO <= FRAME_FINAL <= TOTAL_FRAMES):
-        raise ValueError("Intervalo de prueba incorrecto.")
+    if not (
+        1 <= FRAME_INICIO <= FRAME_FINAL <= TOTAL_FRAMES
+    ):
+        raise ValueError(
+            "Intervalo de prueba incorrecto."
+        )
 
 else:
 
@@ -64,10 +73,14 @@ else:
     )
 
     if PARTE not in RANGOS:
-        raise ValueError("Parte de render no valida.")
+        raise ValueError(
+            "Parte de render no valida."
+        )
 
     if (FRAME_INICIO, FRAME_FINAL) != RANGOS[PARTE]:
-        raise ValueError("Intervalo de fotogramas incorrecto.")
+        raise ValueError(
+            "Intervalo de fotogramas incorrecto."
+        )
 
 if not os.path.isfile(MODELO):
     raise FileNotFoundError(
@@ -132,7 +145,10 @@ fondo = scene.world.node_tree.nodes.get(
 )
 
 fondo.inputs["Color"].default_value = (
-    0.003, 0.008, 0.025, 1
+    0.003,
+    0.008,
+    0.025,
+    1
 )
 
 fondo.inputs["Strength"].default_value = 0.25
@@ -193,8 +209,6 @@ if dimension_maxima <= 0:
         "El modelo tiene dimensiones incorrectas."
     )
 
-# Escala controlada para mantener el cerebro completo.
-
 escala = 2.5 / dimension_maxima
 
 # ==========================================
@@ -227,6 +241,7 @@ for obj in objetos:
     obj.matrix_world = matriz_centrada
 
 rotador.location = (0, 0, 0)
+
 rotador.scale = (
     escala,
     escala,
@@ -244,7 +259,10 @@ material_cerebro = bpy.data.materials.new(
 )
 
 material_cerebro.diffuse_color = (
-    0.58, 0.39, 0.36, 1
+    0.58,
+    0.39,
+    0.36,
+    1
 )
 
 material_cerebro.use_nodes = True
@@ -256,7 +274,10 @@ bsdf = nodos.get("Principled BSDF")
 if bsdf:
 
     bsdf.inputs["Base Color"].default_value = (
-        0.58, 0.39, 0.36, 1
+        0.58,
+        0.39,
+        0.36,
+        1
     )
 
     bsdf.inputs["Roughness"].default_value = 0.68
@@ -267,6 +288,9 @@ if bsdf:
 
     elif "Subsurface" in bsdf.inputs:
         bsdf.inputs["Subsurface"].default_value = 0.08
+
+# Aplicar material natural a las mallas.
+# Se conserva la geometria original del modelo.
 
 for obj in objetos:
 
@@ -297,12 +321,23 @@ driver_giro = curva_giro.driver
 
 driver_giro.type = "SCRIPTED"
 
-driver_giro.expression = (
-    "6.283185307179586 * (frame - 1) / 1439"
-)
+if PRUEBA:
 
-# El giro depende del fotograma global.
-# Las tres partes mantienen la misma animacion.
+    intervalo_giro = max(
+        FRAME_FINAL - FRAME_INICIO,
+        1
+    )
+
+    driver_giro.expression = (
+        f"6.283185307179586 * "
+        f"(frame - {FRAME_INICIO}) / {intervalo_giro}"
+    )
+
+else:
+
+    driver_giro.expression = (
+        "6.283185307179586 * (frame - 1) / 1439"
+    )
 
 # ==========================================
 # CAMARA
@@ -691,9 +726,7 @@ mostrar_texto(
 # ==========================================
 
 scene.render.image_settings.file_format = "PNG"
-
 scene.render.image_settings.color_mode = "RGB"
-
 scene.render.use_file_extension = True
 
 scene.render.filepath = os.path.join(
@@ -709,12 +742,14 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.7")
+print("VERSION 2.8")
 
 if PRUEBA:
     print("MODO: PRUEBA CORTA")
+    print("ROTACION: 360 GRADOS EN 48 FOTOGRAMAS")
 else:
     print("MODO: RENDER POR PARTES")
+    print("ROTACION: 360 GRADOS EN 1440 FOTOGRAMAS")
 
 print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
@@ -722,9 +757,13 @@ print("FPS: 24")
 print("Modelo GLB existente: ACTIVADO")
 print("Material natural: ACTIVADO")
 print("Centrado: ACTIVADO")
-print("Rotacion 360 por driver: ACTIVADA")
-print("Textos con visibilidad por driver: ACTIVADOS")
+print("Controlador de giro: ACTIVADO")
+print("Textos con drivers: ACTIVADOS")
 print("======================================")
+
+# ==========================================
+# RENDER
+# ==========================================
 
 print("Iniciando render...")
 
@@ -732,4 +771,30 @@ bpy.ops.render.render(
     animation=True
 )
 
-print("RENDER COMPLETADO.")
+# ==========================================
+# VALIDAR RESULTADOS
+# ==========================================
+
+faltantes = []
+
+for numero in range(FRAME_INICIO, FRAME_FINAL + 1):
+
+    archivo = os.path.join(
+        FRAMES,
+        "ANIMAX_cerebro_{:04d}.png".format(numero)
+    )
+
+    if not os.path.isfile(archivo):
+        faltantes.append(numero)
+
+if faltantes:
+    raise RuntimeError(
+        "Render incompleto. Faltan fotogramas: {}".format(
+            faltantes[:20]
+        )
+    )
+
+print("======================================")
+print("RENDER COMPLETADO CORRECTAMENTE")
+print("Fotogramas verificados:", FRAME_FINAL - FRAME_INICIO + 1)
+print("======================================")
