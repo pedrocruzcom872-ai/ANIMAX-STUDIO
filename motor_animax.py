@@ -1,10 +1,9 @@
-
 import os
 import sys
 import shutil
 import subprocess
 
-VERSION = "1.5"
+VERSION = "1.6"
 
 # ==========================================
 # ANIMAX STUDIO - MOTOR CENTRAL
@@ -22,7 +21,7 @@ def mostrar_menu():
 # EJECUTAR BLENDER
 # ==========================================
 
-def ejecutar_blender(archivo, argumentos=None):
+def ejecutar_blender(archivo, argumentos=None, entorno=None):
 
     blender = shutil.which("blender")
 
@@ -45,7 +44,11 @@ def ejecutar_blender(archivo, argumentos=None):
     if argumentos:
         comando += ["--"] + argumentos
 
-    subprocess.run(comando, check=True)
+    subprocess.run(
+        comando,
+        check=True,
+        env=entorno
+    )
 
 
 # ==========================================
@@ -63,6 +66,60 @@ def ejecutar_python(archivo):
         [sys.executable, archivo],
         check=True
     )
+
+
+# ==========================================
+# PRUEBA CORTA DEL CEREBRO
+# ==========================================
+
+def probar_cerebro():
+
+    print("================================")
+    print("ANIMAX STUDIO - PRUEBA DEL CEREBRO")
+    print("Fotogramas esperados: 48")
+    print("Duracion representada: 2 segundos")
+    print("================================")
+
+    entorno = os.environ.copy()
+
+    entorno["ANIMAX_PRUEBA"] = "1"
+    entorno["ANIMAX_FRAME_START"] = "1"
+    entorno["ANIMAX_FRAME_END"] = "48"
+
+    ejecutar_blender(
+        "escena_cerebro.py",
+        entorno=entorno
+    )
+
+    carpeta = os.path.join(
+        "videos",
+        "prueba_frames"
+    )
+
+    faltantes = []
+
+    for numero in range(1, 49):
+
+        archivo = os.path.join(
+            carpeta,
+            "ANIMAX_cerebro_{:04d}.png".format(numero)
+        )
+
+        if not os.path.isfile(archivo):
+            faltantes.append(numero)
+
+    if faltantes:
+        raise RuntimeError(
+            "Faltan fotogramas de prueba: {}".format(
+                faltantes
+            )
+        )
+
+    print("================================")
+    print("PRUEBA COMPLETADA")
+    print("48 fotogramas encontrados.")
+    print("Carpeta:", carpeta)
+    print("================================")
 
 
 # ==========================================
@@ -101,7 +158,13 @@ def renderizar_parte_cerebro():
     print("Fotogramas:", inicio, "-", final)
     print("================================")
 
-    ejecutar_blender("escena_cerebro.py")
+    entorno = os.environ.copy()
+    entorno["ANIMAX_PRUEBA"] = "0"
+
+    ejecutar_blender(
+        "escena_cerebro.py",
+        entorno=entorno
+    )
 
     carpeta = os.path.join("videos", "frames")
 
@@ -203,10 +266,6 @@ def ensamblar_cerebro():
 
     print("Correcto: los 1440 fotogramas estan completos.")
 
-    # ======================================
-    # CREAR VIDEO BASE
-    # ======================================
-
     print("1. Uniendo los 1440 fotogramas...")
 
     video = os.path.join(
@@ -243,33 +302,14 @@ def ensamblar_cerebro():
 
     comprobar_duracion(video)
 
-    # ======================================
-    # GENERAR NARRACION
-    # ======================================
-
     print("2. Generando narracion...")
-
     ejecutar_python("generar_audio.py")
 
-    # ======================================
-    # GENERAR MUSICA
-    # ======================================
-
     print("3. Generando musica...")
-
     ejecutar_python("generar_musica.py")
 
-    # ======================================
-    # ENSAMBLAR VIDEO FINAL
-    # ======================================
-
     print("4. Ensamblando video final...")
-
     ejecutar_python("ensamblar_video.py")
-
-    # ======================================
-    # VALIDAR VIDEO FINAL
-    # ======================================
 
     video_final = os.path.join(
         "videos",
@@ -309,15 +349,21 @@ def ejecutar_generador():
 
     print("Modo seleccionado:", modo)
 
-    # ======================================
-    # PRUEBA
-    # ======================================
-
     if modo == "prueba":
 
         print(
             "Motor central funcionando correctamente."
         )
+
+        return
+
+    # ======================================
+    # PRUEBA CEREBRO - 48 FOTOGRAMAS
+    # ======================================
+
+    if modo == "cerebro_prueba":
+
+        probar_cerebro()
 
         return
 
@@ -393,10 +439,6 @@ def ejecutar_generador():
 
         return
 
-    # ======================================
-    # MODO NO PERMITIDO
-    # ======================================
-
     if modo == "cerebro_3d":
 
         raise RuntimeError(
@@ -416,3 +458,4 @@ def ejecutar_generador():
 if __name__ == "__main__":
 
     ejecutar_generador()
+
