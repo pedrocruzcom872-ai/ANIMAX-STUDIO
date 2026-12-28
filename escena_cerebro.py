@@ -1,4 +1,3 @@
-
 import bpy
 import math
 import os
@@ -6,8 +5,8 @@ import mathutils
 
 # ==========================================
 # ANIMAX STUDIO - CEREBRO HUMANO 3D
-# VERSION 2.8
-# GIRO 360, PRUEBA CORTA Y PRODUCCION
+# VERSION 2.9
+# MATERIAL NATURAL Y GIRO 360
 # COMPATIBLE CON BLENDER 5
 # ==========================================
 
@@ -251,7 +250,7 @@ rotador.scale = (
 bpy.context.view_layer.update()
 
 # ==========================================
-# MATERIAL ANATOMICO NATURAL
+# MATERIAL ANATOMICO NATURAL - VERSION 2.9
 # ==========================================
 
 material_cerebro = bpy.data.materials.new(
@@ -259,38 +258,36 @@ material_cerebro = bpy.data.materials.new(
 )
 
 material_cerebro.diffuse_color = (
-    0.58,
-    0.39,
-    0.36,
+    0.42,
+    0.20,
+    0.20,
     1
 )
 
 material_cerebro.use_nodes = True
 
 nodos = material_cerebro.node_tree.nodes
-
 bsdf = nodos.get("Principled BSDF")
 
 if bsdf:
 
     bsdf.inputs["Base Color"].default_value = (
-        0.58,
-        0.39,
-        0.36,
+        0.42,
+        0.20,
+        0.20,
         1
     )
 
-    bsdf.inputs["Roughness"].default_value = 0.68
+    bsdf.inputs["Roughness"].default_value = 0.72
     bsdf.inputs["Metallic"].default_value = 0.0
 
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.08
+        bsdf.inputs["Subsurface Weight"].default_value = 0.06
 
     elif "Subsurface" in bsdf.inputs:
-        bsdf.inputs["Subsurface"].default_value = 0.08
+        bsdf.inputs["Subsurface"].default_value = 0.06
 
-# Aplicar material natural a las mallas.
-# Se conserva la geometria original del modelo.
+# Aplicar material a todas las mallas
 
 for obj in objetos:
 
@@ -299,6 +296,9 @@ for obj in objetos:
     obj.data.materials.append(
         material_cerebro
     )
+
+    for poligono in obj.data.polygons:
+        poligono.material_index = 0
 
 # ==========================================
 # ROTACION 360 MEDIANTE DRIVER
@@ -324,7 +324,7 @@ driver_giro.type = "SCRIPTED"
 if PRUEBA:
 
     intervalo_giro = max(
-        FRAME_FINAL - FRAME_INICIO,
+        FRAME_FINAL - FRAME_INICIO + 1,
         1
     )
 
@@ -336,7 +336,7 @@ if PRUEBA:
 else:
 
     driver_giro.expression = (
-        "6.283185307179586 * (frame - 1) / 1439"
+        "6.283185307179586 * (frame - 1) / 1440"
     )
 
 # ==========================================
@@ -375,7 +375,7 @@ mirar_al_punto(
 )
 
 # ==========================================
-# ILUMINACION CINEMATOGRAFICA
+# ILUMINACION CINEMATOGRAFICA AJUSTADA
 # ==========================================
 
 def crear_luz(
@@ -416,24 +416,24 @@ def crear_luz(
 crear_luz(
     "Luz_Principal_Suave",
     (0, -4, 5),
-    1100,
-    (1.0, 0.82, 0.72),
+    650,
+    (1.0, 0.78, 0.72),
     5
 )
 
 crear_luz(
     "Luz_Relleno_Neutral",
     (-4, -2, 1),
-    750,
-    (0.75, 0.82, 1.0),
+    300,
+    (0.85, 0.72, 0.72),
     4
 )
 
 crear_luz(
     "Luz_Contorno",
     (3, 2, 3),
-    1000,
-    (0.55, 0.72, 1.0),
+    450,
+    (0.70, 0.55, 0.65),
     4
 )
 
@@ -742,7 +742,7 @@ scene.frame_set(FRAME_INICIO)
 
 print("======================================")
 print("ANIMAX STUDIO - CEREBRO HUMANO 3D")
-print("VERSION 2.8")
+print("VERSION 2.9")
 
 if PRUEBA:
     print("MODO: PRUEBA CORTA")
@@ -755,7 +755,8 @@ print("Fotogramas:", FRAME_INICIO, "-", FRAME_FINAL)
 print("Resolucion: 960x540")
 print("FPS: 24")
 print("Modelo GLB existente: ACTIVADO")
-print("Material natural: ACTIVADO")
+print("Material natural: VERSION 2.9")
+print("Iluminacion ajustada: ACTIVADA")
 print("Centrado: ACTIVADO")
 print("Controlador de giro: ACTIVADO")
 print("Textos con drivers: ACTIVADOS")
@@ -798,3 +799,4 @@ print("======================================")
 print("RENDER COMPLETADO CORRECTAMENTE")
 print("Fotogramas verificados:", FRAME_FINAL - FRAME_INICIO + 1)
 print("======================================")
+
