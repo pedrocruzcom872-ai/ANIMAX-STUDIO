@@ -1,13 +1,14 @@
+
 import re
 import unicodedata
 
 # ==========================================
 # ANIMAX STUDIO
 # PLANIFICADOR INTELIGENTE DE ESCENAS
-# VERSION 3.0
+# VERSION 3.1
 # ==========================================
 
-VERSION = "3.0"
+VERSION = "3.1"
 
 
 # ==========================================
@@ -15,39 +16,23 @@ VERSION = "3.0"
 # ==========================================
 
 def normalizar_texto(texto):
-
     texto = texto.lower().strip()
-
-    texto = unicodedata.normalize(
-        "NFD",
-        texto
-    )
-
+    texto = unicodedata.normalize("NFD", texto)
     texto = "".join(
-        caracter
-        for caracter in texto
-        if unicodedata.category(caracter) != "Mn"
+        c for c in texto
+        if unicodedata.category(c) != "Mn"
     )
+    return re.sub(r"\s+", " ", texto)
 
-    texto = re.sub(r"\s+", " ", texto)
-
-    return texto
-
-
-# ==========================================
-# DETECTAR PALABRAS Y FRASES
-# ==========================================
 
 def contiene(texto, palabras):
-
-    for palabra in palabras:
-
-        patron = r"(?<!\w)" + re.escape(palabra) + r"(?!\w)"
-
-        if re.search(patron, texto):
-            return True
-
-    return False
+    return any(
+        re.search(
+            r"(?<!\w)" + re.escape(p) + r"(?!\w)",
+            texto
+        )
+        for p in palabras
+    )
 
 
 # ==========================================
@@ -55,166 +40,50 @@ def contiene(texto, palabras):
 # ==========================================
 
 def detectar_subtema(tema):
-
     texto = normalizar_texto(tema)
 
-    # ANATOMIA
+    grupos = [
+        ("cerebro", ["cerebro", "mente humana", "neuronas"]),
+        ("corazon", ["corazon", "latidos", "sistema circulatorio"]),
+        ("pulmones", ["pulmones", "sistema respiratorio"]),
+        ("cuerpo_humano", ["cuerpo humano", "anatomia humana", "organos"]),
+        ("sistema_solar", ["sistema solar", "planetas"]),
+        ("galaxias", ["galaxia", "galaxias", "via lactea"]),
+        ("estrellas", ["estrellas", "estrella", "sol"]),
+        ("universo", ["universo", "espacio", "astronomia"]),
+        ("dinosaurios", [
+            "tiranosaurio", "t rex", "tyrannosaurus",
+            "velociraptor", "triceratops", "braquiosaurio",
+            "dinosaurio", "dinosaurios", "prehistoria", "jurasico"
+        ]),
+        ("roma_antigua", [
+            "roma antigua", "imperio romano", "antigua roma", "romanos"
+        ]),
+        ("egipto_antiguo", [
+            "egipto antiguo", "antiguo egipto",
+            "civilizacion egipcia", "faraones"
+        ]),
+        ("civilizacion_maya", [
+            "mayas", "civilizacion maya", "cultura maya"
+        ]),
+        ("civilizaciones", [
+            "civilizacion", "civilizaciones",
+            "historia antigua", "imperio"
+        ]),
+        ("oceano", ["oceano", "oceanos", "mar", "submarino", "peces"]),
+        ("naturaleza", [
+            "naturaleza", "animales", "bosque", "plantas", "ecosistema"
+        ]),
+        ("tecnologia", [
+            "inteligencia artificial", "robot", "robots",
+            "computadora", "internet", "tecnologia"
+        ]),
+        ("ciencia", ["ciencia", "fisica", "quimica", "experimento", "energia"])
+    ]
 
-    if contiene(texto, [
-        "cerebro",
-        "cerebro humano",
-        "mente humana",
-        "neuronas",
-        "neuronas humanas"
-    ]):
-        return "cerebro"
-
-    if contiene(texto, [
-        "corazon",
-        "corazon humano",
-        "latidos",
-        "sistema circulatorio"
-    ]):
-        return "corazon"
-
-    if contiene(texto, [
-        "pulmones",
-        "sistema respiratorio"
-    ]):
-        return "pulmones"
-
-    if contiene(texto, [
-        "cuerpo humano",
-        "anatomia humana",
-        "organos"
-    ]):
-        return "cuerpo_humano"
-
-    # UNIVERSO
-
-    if contiene(texto, [
-        "sistema solar",
-        "planetas del sistema solar",
-        "planetas"
-    ]):
-        return "sistema_solar"
-
-    if contiene(texto, [
-        "galaxia",
-        "galaxias",
-        "via lactea"
-    ]):
-        return "galaxias"
-
-    if contiene(texto, [
-        "estrellas",
-        "estrella",
-        "sol"
-    ]):
-        return "estrellas"
-
-    if contiene(texto, [
-        "universo",
-        "espacio",
-        "astronomia"
-    ]):
-        return "universo"
-
-    # DINOSAURIOS
-
-    if contiene(texto, [
-        "tiranosaurio",
-        "t rex",
-        "tyrannosaurus",
-        "velociraptor",
-        "triceratops",
-        "braquiosaurio"
-    ]):
-        return "dinosaurios"
-
-    if contiene(texto, [
-        "dinosaurio",
-        "dinosaurios",
-        "prehistoria",
-        "jurasico"
-    ]):
-        return "dinosaurios"
-
-    # CIVILIZACIONES
-
-    if contiene(texto, [
-        "roma antigua",
-        "imperio romano",
-        "antigua roma",
-        "romanos"
-    ]):
-        return "roma_antigua"
-
-    if contiene(texto, [
-        "egipto antiguo",
-        "antiguo egipto",
-        "civilizacion egipcia",
-        "faraones"
-    ]):
-        return "egipto_antiguo"
-
-    if contiene(texto, [
-        "mayas",
-        "civilizacion maya",
-        "cultura maya"
-    ]):
-        return "civilizacion_maya"
-
-    if contiene(texto, [
-        "civilizacion",
-        "civilizaciones",
-        "historia antigua",
-        "imperio"
-    ]):
-        return "civilizaciones"
-
-    # NATURALEZA Y OCEANO
-
-    if contiene(texto, [
-        "oceano",
-        "oceanos",
-        "mar",
-        "submarino",
-        "peces"
-    ]):
-        return "oceano"
-
-    if contiene(texto, [
-        "naturaleza",
-        "animales",
-        "bosque",
-        "plantas",
-        "ecosistema"
-    ]):
-        return "naturaleza"
-
-    # TECNOLOGIA
-
-    if contiene(texto, [
-        "inteligencia artificial",
-        "robot",
-        "robots",
-        "computadora",
-        "internet",
-        "tecnologia"
-    ]):
-        return "tecnologia"
-
-    # CIENCIA
-
-    if contiene(texto, [
-        "ciencia",
-        "fisica",
-        "quimica",
-        "experimento",
-        "energia"
-    ]):
-        return "ciencia"
+    for subtema, palabras in grupos:
+        if contiene(texto, palabras):
+            return subtema
 
     return "general"
 
@@ -224,31 +93,24 @@ def detectar_subtema(tema):
 # ==========================================
 
 def obtener_categoria(subtema):
-
     categorias = {
-
         "cerebro": "anatomia",
         "corazon": "anatomia",
         "pulmones": "anatomia",
         "cuerpo_humano": "anatomia",
-
         "sistema_solar": "universo",
         "galaxias": "universo",
         "estrellas": "universo",
         "universo": "universo",
-
         "dinosaurios": "dinosaurios",
-
         "roma_antigua": "historia",
         "egipto_antiguo": "historia",
         "civilizacion_maya": "historia",
         "civilizaciones": "historia",
-
         "oceano": "oceano",
         "naturaleza": "naturaleza",
         "tecnologia": "tecnologia",
         "ciencia": "ciencia"
-
     }
 
     return categorias.get(subtema, "general")
@@ -258,14 +120,7 @@ def obtener_categoria(subtema):
 # CREAR ESCENA
 # ==========================================
 
-def crear_escena(
-    titulo,
-    descripcion,
-    visual,
-    movimiento,
-    objetivo
-):
-
+def crear_escena(titulo, descripcion, visual, movimiento, objetivo):
     return {
         "titulo": titulo,
         "descripcion": descripcion,
@@ -276,217 +131,42 @@ def crear_escena(
 
 
 # ==========================================
-# ESCENAS DEL CEREBRO
+# ESCENAS DE ANATOMIA
 # ==========================================
 
 def escenas_cerebro():
-
     return [
-
-        crear_escena(
-            "El cerebro humano",
-            "Presentacion del cerebro humano y su importancia.",
-            "corazon",
-            "acercamiento",
-            "Introducir el tema"
-        ),
-
-        crear_escena(
-            "Partes del cerebro",
-            "Exploracion de las principales regiones cerebrales.",
-            "observacion",
-            "desplazamiento",
-            "Identificar sus regiones"
-        ),
-
-        crear_escena(
-            "Como funciona",
-            "Explicacion de la comunicacion entre neuronas.",
-            "proceso",
-            "movimiento",
-            "Explicar su funcionamiento"
-        ),
-
-        crear_escena(
-            "El cerebro y el cuerpo",
-            "Relacion del cerebro con los sentidos y el movimiento.",
-            "cierre",
-            "acercamiento",
-            "Concluir la explicacion"
-        )
-
+        crear_escena("El cerebro humano", "Presentacion del cerebro humano.", "cerebro", "acercamiento", "Introducir el tema"),
+        crear_escena("Partes del cerebro", "Exploracion de las regiones cerebrales.", "cerebro", "desplazamiento", "Identificar sus regiones"),
+        crear_escena("Como funciona", "Comunicacion entre neuronas.", "cerebro", "movimiento", "Explicar su funcionamiento"),
+        crear_escena("El cerebro y el cuerpo", "Relacion con los sentidos y el movimiento.", "cerebro", "acercamiento", "Concluir la explicacion")
     ]
 
-
-# ==========================================
-# ESCENAS DEL CORAZON
-# ==========================================
 
 def escenas_corazon():
-
     return [
-
-        crear_escena(
-            "El corazon humano",
-            "Presentacion del corazon y su funcion principal.",
-            "corazon",
-            "acercamiento",
-            "Introducir el organo"
-        ),
-
-        crear_escena(
-            "Partes del corazon",
-            "Presentacion de sus cavidades y estructuras.",
-            "observacion",
-            "desplazamiento",
-            "Identificar sus partes"
-        ),
-
-        crear_escena(
-            "La circulacion sanguinea",
-            "Explicacion del recorrido de la sangre.",
-            "proceso",
-            "movimiento",
-            "Explicar la circulacion"
-        ),
-
-        crear_escena(
-            "El latido cardiaco",
-            "Explicacion del ciclo de contraccion y relajacion.",
-            "cierre",
-            "pulso",
-            "Concluir la explicacion"
-        )
-
+        crear_escena("El corazon humano", "Presentacion del corazon.", "corazon", "acercamiento", "Introducir el organo"),
+        crear_escena("Partes del corazon", "Exploracion de sus cavidades.", "corazon", "desplazamiento", "Identificar sus partes"),
+        crear_escena("La circulacion sanguinea", "Recorrido de la sangre.", "corazon", "movimiento", "Explicar la circulacion"),
+        crear_escena("El latido cardiaco", "Contraccion y relajacion del corazon.", "corazon", "pulso", "Concluir la explicacion")
     ]
 
 
-# ==========================================
-# ESCENAS DEL CUERPO HUMANO
-# ==========================================
+def escenas_pulmones():
+    return [
+        crear_escena("Los pulmones", "Presentacion del sistema respiratorio.", "pulmones", "acercamiento", "Introducir el tema"),
+        crear_escena("Partes de los pulmones", "Exploracion de sus estructuras.", "pulmones", "desplazamiento", "Identificar sus partes"),
+        crear_escena("La respiracion", "Entrada y salida del aire.", "pulmones", "movimiento", "Explicar la respiracion"),
+        crear_escena("El intercambio de gases", "Funcion de los pulmones en el organismo.", "pulmones", "acercamiento", "Concluir el tema")
+    ]
+
 
 def escenas_cuerpo():
-
     return [
-
-        crear_escena(
-            "El cuerpo humano",
-            "Introduccion a la organizacion del cuerpo.",
-            "observacion",
-            "acercamiento",
-            "Introducir el cuerpo"
-        ),
-
-        crear_escena(
-            "Los organos",
-            "Presentacion de los organos principales.",
-            "observacion",
-            "desplazamiento",
-            "Identificar organos"
-        ),
-
-        crear_escena(
-            "Los sistemas",
-            "Relacion entre los sistemas del organismo.",
-            "proceso",
-            "movimiento",
-            "Explicar sus conexiones"
-        ),
-
-        crear_escena(
-            "Un organismo conectado",
-            "Resumen del funcionamiento coordinado del cuerpo.",
-            "cierre",
-            "acercamiento",
-            "Concluir el tema"
-        )
-
-    ]
-
-
-# ==========================================
-# ESCENAS DEL SISTEMA SOLAR
-# ==========================================
-
-def escenas_sistema_solar():
-
-    return [
-
-        crear_escena(
-            "Nuestro sistema solar",
-            "Presentacion del Sol y los cuerpos que lo rodean.",
-            "espacio",
-            "acercamiento",
-            "Introducir el sistema solar"
-        ),
-
-        crear_escena(
-            "Los planetas",
-            "Exploracion de los planetas y sus caracteristicas.",
-            "planetas",
-            "orbita",
-            "Presentar los planetas"
-        ),
-
-        crear_escena(
-            "El movimiento orbital",
-            "Explicacion del movimiento de los planetas alrededor del Sol.",
-            "planetas",
-            "rotacion",
-            "Explicar las orbitas"
-        ),
-
-        crear_escena(
-            "Mas alla de los planetas",
-            "Presentacion de otros cuerpos del sistema solar.",
-            "estrellas",
-            "alejamiento",
-            "Ampliar la perspectiva"
-        )
-
-    ]
-
-
-# ==========================================
-# ESCENAS DE GALAXIAS
-# ==========================================
-
-def escenas_galaxias():
-
-    return [
-
-        crear_escena(
-            "Las galaxias",
-            "Presentacion de las enormes agrupaciones de estrellas.",
-            "espacio",
-            "acercamiento",
-            "Introducir las galaxias"
-        ),
-
-        crear_escena(
-            "La Via Lactea",
-            "Exploracion de nuestra galaxia.",
-            "estrellas",
-            "rotacion",
-            "Conocer nuestra galaxia"
-        ),
-
-        crear_escena(
-            "Estrellas y sistemas",
-            "Presentacion de estrellas y sus sistemas planetarios.",
-            "estrellas",
-            "movimiento",
-            "Explicar sus componentes"
-        ),
-
-        crear_escena(
-            "El universo profundo",
-            "Observacion de galaxias a gran escala.",
-            "espacio",
-            "alejamiento",
-            "Concluir la exploracion"
-        )
-
+        crear_escena("El cuerpo humano", "Organizacion general del cuerpo.", "cuerpo_humano", "acercamiento", "Introducir el cuerpo"),
+        crear_escena("Los organos", "Presentacion de los organos principales.", "cuerpo_humano", "desplazamiento", "Identificar organos"),
+        crear_escena("Los sistemas", "Relacion entre los sistemas corporales.", "cuerpo_humano", "movimiento", "Explicar sus conexiones"),
+        crear_escena("Un organismo conectado", "Funcion coordinada del cuerpo.", "cuerpo_humano", "acercamiento", "Concluir el tema")
     ]
 
 
@@ -494,42 +174,30 @@ def escenas_galaxias():
 # ESCENAS DEL UNIVERSO
 # ==========================================
 
-def escenas_universo():
-
+def escenas_sistema_solar():
     return [
+        crear_escena("Nuestro sistema solar", "Presentacion del Sol y sus cuerpos.", "espacio", "acercamiento", "Introducir el sistema solar"),
+        crear_escena("Los planetas", "Exploracion de los planetas.", "planetas", "orbita", "Presentar los planetas"),
+        crear_escena("El movimiento orbital", "Movimiento de los planetas alrededor del Sol.", "planetas", "rotacion", "Explicar las orbitas"),
+        crear_escena("Mas alla de los planetas", "Otros cuerpos del sistema solar.", "planetas", "alejamiento", "Ampliar la perspectiva")
+    ]
 
-        crear_escena(
-            "El universo",
-            "Presentacion del espacio y sus grandes estructuras.",
-            "espacio",
-            "acercamiento",
-            "Introducir el universo"
-        ),
 
-        crear_escena(
-            "Las estrellas",
-            "Exploracion de las estrellas y su importancia.",
-            "estrellas",
-            "movimiento",
-            "Conocer las estrellas"
-        ),
+def escenas_galaxias():
+    return [
+        crear_escena("Las galaxias", "Presentacion de las agrupaciones de estrellas.", "galaxias", "acercamiento", "Introducir las galaxias"),
+        crear_escena("La Via Lactea", "Exploracion de nuestra galaxia.", "galaxias", "rotacion", "Conocer nuestra galaxia"),
+        crear_escena("Estrellas y sistemas", "Estrellas y sistemas planetarios.", "estrellas", "movimiento", "Explicar sus componentes"),
+        crear_escena("El universo profundo", "Panorama de galaxias lejanas.", "galaxias", "alejamiento", "Concluir la exploracion")
+    ]
 
-        crear_escena(
-            "Los planetas",
-            "Presentacion de los mundos que existen en el espacio.",
-            "planetas",
-            "orbita",
-            "Explorar los planetas"
-        ),
 
-        crear_escena(
-            "La inmensidad del espacio",
-            "Panorama general de la inmensidad del universo.",
-            "espacio",
-            "alejamiento",
-            "Concluir el tema"
-        )
-
+def escenas_universo():
+    return [
+        crear_escena("El universo", "Presentacion del espacio.", "espacio", "acercamiento", "Introducir el universo"),
+        crear_escena("Las estrellas", "Exploracion de las estrellas.", "estrellas", "movimiento", "Conocer las estrellas"),
+        crear_escena("Los planetas", "Presentacion de los mundos del espacio.", "planetas", "orbita", "Explorar los planetas"),
+        crear_escena("La inmensidad del espacio", "Panorama general del universo.", "espacio", "alejamiento", "Concluir el tema")
     ]
 
 
@@ -538,216 +206,52 @@ def escenas_universo():
 # ==========================================
 
 def escenas_dinosaurios():
-
     return [
-
-        crear_escena(
-            "La era de los dinosaurios",
-            "Introduccion al mundo prehistorico.",
-            "dinosaurio",
-            "acercamiento",
-            "Introducir la era"
-        ),
-
-        crear_escena(
-            "Tipos de dinosaurios",
-            "Presentacion de diferentes grupos de dinosaurios.",
-            "dinosaurio",
-            "desplazamiento",
-            "Identificar especies"
-        ),
-
-        crear_escena(
-            "Su habitat",
-            "Exploracion de los ambientes donde vivian.",
-            "habitat",
-            "movimiento",
-            "Explicar su entorno"
-        ),
-
-        crear_escena(
-            "Su historia",
-            "Resumen de la vida y desaparicion de los dinosaurios no avianos.",
-            "dinosaurio",
-            "alejamiento",
-            "Concluir la historia"
-        )
-
+        crear_escena("La era de los dinosaurios", "Introduccion al mundo prehistorico.", "dinosaurio", "acercamiento", "Introducir la era"),
+        crear_escena("Tipos de dinosaurios", "Presentacion de diferentes dinosaurios.", "dinosaurio", "desplazamiento", "Identificar especies"),
+        crear_escena("Su habitat", "Ambientes donde vivian.", "habitat", "movimiento", "Explicar su entorno"),
+        crear_escena("Su historia", "Historia de los dinosaurios.", "dinosaurio", "alejamiento", "Concluir la historia")
     ]
 
 
 # ==========================================
-# ESCENAS DE ROMA ANTIGUA
+# ESCENAS DE CIVILIZACIONES
 # ==========================================
 
 def escenas_roma():
-
     return [
-
-        crear_escena(
-            "La antigua Roma",
-            "Introduccion a la civilizacion romana.",
-            "historia",
-            "acercamiento",
-            "Introducir Roma"
-        ),
-
-        crear_escena(
-            "La ciudad romana",
-            "Presentacion de la arquitectura y los espacios urbanos.",
-            "historia",
-            "desplazamiento",
-            "Conocer la ciudad"
-        ),
-
-        crear_escena(
-            "La sociedad romana",
-            "Exploracion de la organizacion social y la vida cotidiana.",
-            "observacion",
-            "movimiento",
-            "Explicar la sociedad"
-        ),
-
-        crear_escena(
-            "El legado de Roma",
-            "Resumen de las aportaciones historicas romanas.",
-            "historia",
-            "alejamiento",
-            "Concluir el tema"
-        )
-
+        crear_escena("La antigua Roma", "Introduccion a la civilizacion romana.", "historia", "acercamiento", "Introducir Roma"),
+        crear_escena("La ciudad romana", "Arquitectura y espacios urbanos.", "historia", "desplazamiento", "Conocer la ciudad"),
+        crear_escena("La sociedad romana", "Organizacion social y vida cotidiana.", "historia", "movimiento", "Explicar la sociedad"),
+        crear_escena("El legado de Roma", "Aportaciones historicas romanas.", "historia", "alejamiento", "Concluir el tema")
     ]
 
-
-# ==========================================
-# ESCENAS DE EGIPTO ANTIGUO
-# ==========================================
 
 def escenas_egipto():
-
     return [
-
-        crear_escena(
-            "El antiguo Egipto",
-            "Introduccion a la civilizacion egipcia.",
-            "historia",
-            "acercamiento",
-            "Introducir Egipto"
-        ),
-
-        crear_escena(
-            "Los faraones",
-            "Presentacion del poder y papel de los faraones.",
-            "historia",
-            "desplazamiento",
-            "Conocer sus gobernantes"
-        ),
-
-        crear_escena(
-            "Monumentos y construcciones",
-            "Exploracion de las piramides y otros monumentos.",
-            "historia",
-            "acercamiento",
-            "Conocer su arquitectura"
-        ),
-
-        crear_escena(
-            "El legado egipcio",
-            "Resumen de los aportes de esta civilizacion.",
-            "historia",
-            "alejamiento",
-            "Concluir el tema"
-        )
-
+        crear_escena("El antiguo Egipto", "Introduccion a la civilizacion egipcia.", "egipto", "acercamiento", "Introducir Egipto"),
+        crear_escena("Los faraones", "Poder y papel de los faraones.", "egipto", "desplazamiento", "Conocer sus gobernantes"),
+        crear_escena("Las piramides", "Monumentos y construcciones egipcias.", "egipto", "acercamiento", "Conocer su arquitectura"),
+        crear_escena("El legado egipcio", "Aportes de esta civilizacion.", "egipto", "alejamiento", "Concluir el tema")
     ]
 
-
-# ==========================================
-# ESCENAS DE LA CIVILIZACION MAYA
-# ==========================================
 
 def escenas_mayas():
-
     return [
-
-        crear_escena(
-            "La civilizacion maya",
-            "Introduccion al mundo maya.",
-            "historia",
-            "acercamiento",
-            "Introducir la civilizacion"
-        ),
-
-        crear_escena(
-            "Ciudades mayas",
-            "Presentacion de sus ciudades y construcciones.",
-            "historia",
-            "desplazamiento",
-            "Conocer sus ciudades"
-        ),
-
-        crear_escena(
-            "Conocimientos mayas",
-            "Exploracion de sus conocimientos matematicos y astronomicos.",
-            "observacion",
-            "movimiento",
-            "Explicar sus conocimientos"
-        ),
-
-        crear_escena(
-            "El legado maya",
-            "Resumen de su legado cultural e historico.",
-            "historia",
-            "alejamiento",
-            "Concluir el tema"
-        )
-
+        crear_escena("La civilizacion maya", "Introduccion al mundo maya.", "maya", "acercamiento", "Introducir la civilizacion"),
+        crear_escena("Ciudades mayas", "Ciudades y construcciones.", "maya", "desplazamiento", "Conocer sus ciudades"),
+        crear_escena("Conocimientos mayas", "Conocimientos matematicos y astronomicos.", "maya", "movimiento", "Explicar sus conocimientos"),
+        crear_escena("El legado maya", "Legado cultural e historico.", "maya", "alejamiento", "Concluir el tema")
     ]
 
-
-# ==========================================
-# ESCENAS GENERALES DE CIVILIZACIONES
-# ==========================================
 
 def escenas_civilizaciones():
-
     return [
-
-        crear_escena(
-            "Las civilizaciones antiguas",
-            "Introduccion al desarrollo de las sociedades antiguas.",
-            "historia",
-            "acercamiento",
-            "Introducir el tema"
-        ),
-
-        crear_escena(
-            "Ciudades y sociedades",
-            "Presentacion de la organizacion de las ciudades.",
-            "historia",
-            "desplazamiento",
-            "Conocer sus sociedades"
-        ),
-
-        crear_escena(
-            "Cultura y conocimientos",
-            "Exploracion de los conocimientos y costumbres.",
-            "observacion",
-            "movimiento",
-            "Explicar su cultura"
-        ),
-
-        crear_escena(
-            "El legado historico",
-            "Resumen de sus aportaciones a la humanidad.",
-            "historia",
-            "alejamiento",
-            "Concluir el tema"
-        )
-
+        crear_escena("Las civilizaciones antiguas", "Desarrollo de las sociedades antiguas.", "historia", "acercamiento", "Introducir el tema"),
+        crear_escena("Ciudades y sociedades", "Organizacion de las ciudades.", "historia", "desplazamiento", "Conocer sus sociedades"),
+        crear_escena("Cultura y conocimientos", "Conocimientos y costumbres.", "historia", "movimiento", "Explicar su cultura"),
+        crear_escena("El legado historico", "Aportaciones a la humanidad.", "historia", "alejamiento", "Concluir el tema")
     ]
-
-
 # ==========================================
 # ESCENAS GENERALES
 # ==========================================
@@ -755,31 +259,30 @@ def escenas_civilizaciones():
 def escenas_generales(categoria):
 
     plantillas = {
-
         "naturaleza": [
             ("El mundo natural", "Presentacion de la naturaleza.", "naturaleza"),
             ("Los seres vivos", "Exploracion de los seres vivos.", "naturaleza"),
             ("Los ecosistemas", "Relacion entre organismos y ambiente.", "habitat"),
-            ("El equilibrio natural", "Resumen de la importancia de la naturaleza.", "naturaleza")
+            ("El equilibrio natural", "Importancia de la naturaleza.", "naturaleza")
         ],
 
         "oceano": [
             ("El oceano", "Presentacion del mundo submarino.", "oceano"),
-            ("La vida marina", "Exploracion de los animales marinos.", "oceano"),
-            ("Los ecosistemas marinos", "Observacion del ambiente submarino.", "oceano"),
-            ("La importancia del oceano", "Resumen de su importancia.", "oceano")
+            ("La vida marina", "Animales marinos.", "oceano"),
+            ("Los ecosistemas marinos", "Ambiente submarino.", "oceano"),
+            ("La importancia del oceano", "Importancia de los oceanos.", "oceano")
         ],
 
         "tecnologia": [
             ("La tecnologia", "Introduccion al tema tecnologico.", "tecnologia"),
-            ("Sus componentes", "Presentacion de sus componentes.", "observacion"),
-            ("Como funciona", "Explicacion de su funcionamiento.", "proceso"),
-            ("Su impacto", "Resumen de su impacto en la sociedad.", "tecnologia")
+            ("Sus componentes", "Presentacion de sus componentes.", "tecnologia"),
+            ("Como funciona", "Explicacion de su funcionamiento.", "tecnologia"),
+            ("Su impacto", "Impacto en la sociedad.", "tecnologia")
         ],
 
         "ciencia": [
             ("El descubrimiento", "Introduccion al tema cientifico.", "observacion"),
-            ("La investigacion", "Presentacion de la observacion cientifica.", "observacion"),
+            ("La investigacion", "Observacion cientifica.", "observacion"),
             ("El proceso", "Explicacion de un proceso cientifico.", "proceso"),
             ("La conclusion", "Resumen del conocimiento obtenido.", "cierre")
         ],
@@ -790,15 +293,9 @@ def escenas_generales(categoria):
             ("Desarrollo", "Explicacion de los elementos importantes.", "proceso"),
             ("Conclusion", "Resumen de la informacion presentada.", "cierre")
         ]
-
     }
 
-    datos = plantillas.get(
-        categoria,
-        plantillas["general"]
-    )
-
-    escenas = []
+    datos = plantillas.get(categoria, plantillas["general"])
 
     movimientos = [
         "acercamiento",
@@ -814,19 +311,16 @@ def escenas_generales(categoria):
         "Concluir el tema"
     ]
 
-    for i, dato in enumerate(datos):
-
-        escenas.append(
-            crear_escena(
-                dato[0],
-                dato[1],
-                dato[2],
-                movimientos[i],
-                objetivos[i]
-            )
+    return [
+        crear_escena(
+            dato[0],
+            dato[1],
+            dato[2],
+            movimientos[i],
+            objetivos[i]
         )
-
-    return escenas
+        for i, dato in enumerate(datos)
+    ]
 
 
 # ==========================================
@@ -838,13 +332,14 @@ def obtener_escenas_categoria(tema, categoria):
     subtema = detectar_subtema(tema)
 
     funciones = {
-
         "cerebro": escenas_cerebro,
         "corazon": escenas_corazon,
+        "pulmones": escenas_pulmones,
         "cuerpo_humano": escenas_cuerpo,
 
         "sistema_solar": escenas_sistema_solar,
         "galaxias": escenas_galaxias,
+        "estrellas": escenas_universo,
         "universo": escenas_universo,
 
         "dinosaurios": escenas_dinosaurios,
@@ -853,7 +348,6 @@ def obtener_escenas_categoria(tema, categoria):
         "egipto_antiguo": escenas_egipto,
         "civilizacion_maya": escenas_mayas,
         "civilizaciones": escenas_civilizaciones
-
     }
 
     if subtema in funciones:
@@ -871,11 +365,8 @@ def crear_estructura(escenas):
     estructura = []
 
     for numero, escena in enumerate(escenas, start=1):
-
         nueva_escena = escena.copy()
-
         nueva_escena["numero"] = numero
-
         estructura.append(nueva_escena)
 
     return estructura
@@ -893,11 +384,9 @@ def distribuir_duracion(escenas, duracion_total):
         return escenas
 
     duracion_base = duracion_total // cantidad
-
     restante = duracion_total % cantidad
 
     for i, escena in enumerate(escenas):
-
         duracion = duracion_base
 
         if i < restante:
@@ -917,17 +406,12 @@ def crear_plan(tema, duracion):
     tema = tema.strip()
 
     if not tema:
-        raise ValueError(
-            "El tema no puede estar vacio."
-        )
+        raise ValueError("El tema no puede estar vacio.")
 
     try:
         duracion = int(duracion)
-
     except (ValueError, TypeError):
-        raise ValueError(
-            "La duracion debe ser un numero entero."
-        )
+        raise ValueError("La duracion debe ser un numero entero.")
 
     if duracion < 5 or duracion > 60:
         raise ValueError(
@@ -935,7 +419,6 @@ def crear_plan(tema, duracion):
         )
 
     subtema = detectar_subtema(tema)
-
     categoria = obtener_categoria(subtema)
 
     escenas = obtener_escenas_categoria(
@@ -944,33 +427,18 @@ def crear_plan(tema, duracion):
     )
 
     escenas = crear_estructura(escenas)
+    escenas = distribuir_duracion(escenas, duracion)
 
-    escenas = distribuir_duracion(
-        escenas,
-        duracion
-    )
-
-    plan = {
-
+    return {
         "version": VERSION,
-
         "motor": "ANIMAX STUDIO",
-
         "tema": tema,
-
         "categoria": categoria,
-
         "subtema": subtema,
-
         "duracion_total": duracion,
-
         "cantidad_escenas": len(escenas),
-
         "escenas": escenas
-
     }
-
-    return plan
 
 
 # ==========================================
@@ -979,43 +447,29 @@ def crear_plan(tema, duracion):
 
 def mostrar_plan(plan):
 
-    print("\n")
-    print("=" * 50)
+    print("\n" + "=" * 50)
     print("       ANIMAX STUDIO")
     print("  PLANIFICADOR DE ESCENAS")
     print("=" * 50)
 
     print("\nVersion:", plan["version"])
-
     print("Tema:", plan["tema"])
-
     print("Categoria:", plan["categoria"])
-
     print("Subtema:", plan["subtema"])
-
     print("Duracion:", plan["duracion_total"], "segundos")
-
     print("Cantidad de escenas:", plan["cantidad_escenas"])
 
-    print("\n")
-    print("-" * 50)
+    print("\n" + "-" * 50)
 
     for escena in plan["escenas"]:
 
         print("\nESCENA", escena["numero"])
-
         print("Titulo:", escena["titulo"])
-
         print("Descripcion:", escena["descripcion"])
-
         print("Objetivo:", escena["objetivo"])
-
         print("Visual:", escena["visual"])
-
         print("Movimiento:", escena["movimiento"])
-
         print("Duracion:", escena["duracion"], "segundos")
-
         print("-" * 50)
 
     print("\nPLANIFICACION COMPLETADA")
@@ -1028,30 +482,21 @@ def mostrar_plan(plan):
 
 def main():
 
-    print("\nANIMAX STUDIO - PLANIFICADOR 3.0")
+    print("\nANIMAX STUDIO - PLANIFICADOR 3.1")
 
-    tema = input(
-        "\nEscribe el tema del video: "
-    )
+    tema = input("\nEscribe el tema del video: ")
 
     duracion = input(
         "Duracion del video (5-60 segundos): "
     )
 
     try:
-
-        plan = crear_plan(
-            tema,
-            duracion
-        )
-
+        plan = crear_plan(tema, duracion)
         mostrar_plan(plan)
 
     except ValueError as error:
-
         print("\nERROR:", error)
 
 
 if __name__ == "__main__":
     main()
-
