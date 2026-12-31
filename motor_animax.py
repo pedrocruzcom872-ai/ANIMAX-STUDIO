@@ -1,9 +1,10 @@
+
 import os
 import sys
 import shutil
 import subprocess
 
-VERSION = "1.6"
+VERSION = "1.7"
 
 # ==========================================
 # ANIMAX STUDIO - MOTOR CENTRAL
@@ -55,7 +56,7 @@ def ejecutar_blender(archivo, argumentos=None, entorno=None):
 # EJECUTAR SCRIPTS PYTHON
 # ==========================================
 
-def ejecutar_python(archivo):
+def ejecutar_python(archivo, entorno=None):
 
     if not os.path.isfile(archivo):
         raise FileNotFoundError(
@@ -64,7 +65,8 @@ def ejecutar_python(archivo):
 
     subprocess.run(
         [sys.executable, archivo],
-        check=True
+        check=True,
+        env=entorno
     )
 
 
@@ -91,10 +93,7 @@ def probar_cerebro():
         entorno=entorno
     )
 
-    carpeta = os.path.join(
-        "videos",
-        "prueba_frames"
-    )
+    carpeta = os.path.join("videos", "prueba_frames")
 
     faltantes = []
 
@@ -115,11 +114,7 @@ def probar_cerebro():
             )
         )
 
-    print("================================")
-    print("PRUEBA COMPLETADA")
-    print("48 fotogramas encontrados.")
-    print("Carpeta:", carpeta)
-    print("================================")
+    print("PRUEBA COMPLETADA: 48 fotogramas encontrados.")
 
 
 # ==========================================
@@ -130,13 +125,8 @@ def renderizar_parte_cerebro():
 
     parte = os.environ.get("ANIMAX_PARTE", "1")
 
-    inicio = int(
-        os.environ.get("ANIMAX_FRAME_START", "1")
-    )
-
-    final = int(
-        os.environ.get("ANIMAX_FRAME_END", "480")
-    )
+    inicio = int(os.environ.get("ANIMAX_FRAME_START", "1"))
+    final = int(os.environ.get("ANIMAX_FRAME_END", "480"))
 
     rangos = {
         "1": (1, 480),
@@ -152,12 +142,6 @@ def renderizar_parte_cerebro():
             "El intervalo no corresponde a la parte."
         )
 
-    print("================================")
-    print("ANIMAX STUDIO - RENDER POR PARTES")
-    print("Parte:", parte)
-    print("Fotogramas:", inicio, "-", final)
-    print("================================")
-
     entorno = os.environ.copy()
     entorno["ANIMAX_PRUEBA"] = "0"
 
@@ -167,7 +151,6 @@ def renderizar_parte_cerebro():
     )
 
     carpeta = os.path.join("videos", "frames")
-
     faltantes = []
 
     for numero in range(inicio, final + 1):
@@ -182,10 +165,7 @@ def renderizar_parte_cerebro():
 
     if faltantes:
         raise RuntimeError(
-            "Faltan fotogramas de la parte {}: {}".format(
-                parte,
-                faltantes[:20]
-            )
+            "Faltan fotogramas: {}".format(faltantes[:20])
         )
 
     print("PARTE", parte, "RENDERIZADA CORRECTAMENTE.")
@@ -219,12 +199,10 @@ def comprobar_duracion(video):
 
     if duracion < 59 or duracion > 61:
         raise RuntimeError(
-            "Duracion incorrecta del video: {} segundos".format(
-                duracion
-            )
+            "Duracion incorrecta: {} segundos".format(duracion)
         )
 
-    print("Duracion comprobada:", duracion, "segundos.")
+    print("Duracion comprobada:", duracion)
 
 
 # ==========================================
@@ -233,10 +211,7 @@ def comprobar_duracion(video):
 
 def ensamblar_cerebro():
 
-    carpeta_frames = os.path.join(
-        "videos",
-        "frames"
-    )
+    carpeta_frames = os.path.join("videos", "frames")
 
     patron = os.path.join(
         carpeta_frames,
@@ -259,56 +234,36 @@ def ensamblar_cerebro():
 
     if faltantes:
         raise FileNotFoundError(
-            "Faltan fotogramas: {}".format(
-                faltantes[:20]
-            )
+            "Faltan fotogramas: {}".format(faltantes[:20])
         )
-
-    print("Correcto: los 1440 fotogramas estan completos.")
-
-    print("1. Uniendo los 1440 fotogramas...")
 
     video = os.path.join(
         "videos",
         "ANIMAX_cerebro_preview.mp4"
     )
 
-    comando = [
-        "ffmpeg",
-        "-y",
-        "-framerate", "24",
-        "-start_number", "1",
-        "-i", patron,
-        "-frames:v", "1440",
-        "-c:v", "libx264",
-        "-preset", "medium",
-        "-crf", "20",
-        "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
-        video
-    ]
-
-    subprocess.run(comando, check=True)
-
-    if not os.path.isfile(video):
-        raise RuntimeError(
-            "No se pudo crear el video base."
-        )
-
-    if os.path.getsize(video) == 0:
-        raise RuntimeError(
-            "El video base esta vacio."
-        )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-framerate", "24",
+            "-start_number", "1",
+            "-i", patron,
+            "-frames:v", "1440",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            video
+        ],
+        check=True
+    )
 
     comprobar_duracion(video)
 
-    print("2. Generando narracion...")
     ejecutar_python("generar_audio.py")
-
-    print("3. Generando musica...")
     ejecutar_python("generar_musica.py")
-
-    print("4. Ensamblando video final...")
     ejecutar_python("ensamblar_video.py")
 
     video_final = os.path.join(
@@ -317,21 +272,50 @@ def ensamblar_cerebro():
     )
 
     if not os.path.isfile(video_final):
-        raise RuntimeError(
-            "No se genero el video final."
-        )
+        raise RuntimeError("No se genero el video final.")
 
     if os.path.getsize(video_final) == 0:
-        raise RuntimeError(
-            "El video final esta vacio."
-        )
+        raise RuntimeError("El video final esta vacio.")
 
     comprobar_duracion(video_final)
 
+    print("VIDEO COMPLETO GENERADO.")
+
+
+# ==========================================
+# NUEVO GENERADOR GENERAL 2D
+# ==========================================
+
+def generar_2d():
+
+    tema = os.environ.get(
+        "ANIMAX_TEMA",
+        "El universo"
+    )
+
+    duracion = os.environ.get(
+        "ANIMAX_DURACION",
+        "10"
+    )
+
+    if not tema.strip():
+        raise ValueError("Debes indicar un tema.")
+
+    entorno = os.environ.copy()
+
+    entorno["ANIMAX_TEMA"] = tema
+    entorno["ANIMAX_DURACION"] = duracion
+
     print("================================")
-    print("ANIMAX WORLD")
-    print("VIDEO COMPLETO GENERADO")
+    print("ANIMAX STUDIO - GENERADOR 2D")
+    print("Tema:", tema)
+    print("Duracion:", duracion)
     print("================================")
+
+    ejecutar_python(
+        "generador_2d.py",
+        entorno=entorno
+    )
 
 
 # ==========================================
@@ -340,63 +324,38 @@ def ensamblar_cerebro():
 
 def ejecutar_generador():
 
-    modo = os.environ.get(
-        "ANIMAX_MODO",
-        "prueba"
-    )
+    modo = os.environ.get("ANIMAX_MODO", "prueba")
 
     mostrar_menu()
 
     print("Modo seleccionado:", modo)
 
     if modo == "prueba":
-
-        print(
-            "Motor central funcionando correctamente."
-        )
-
+        print("Motor central funcionando correctamente.")
         return
-
-    # ======================================
-    # PRUEBA CEREBRO - 48 FOTOGRAMAS
-    # ======================================
 
     if modo == "cerebro_prueba":
-
         probar_cerebro()
-
         return
 
-    # ======================================
-    # VIDEO 2D
-    # ======================================
-
+    # 2D ANTERIOR: CORAZON
     if modo == "2d":
 
-        duracion = os.environ.get(
-            "DURACION",
-            "5"
-        )
+        duracion = os.environ.get("DURACION", "5")
 
         if duracion not in ("5", "10"):
-            raise ValueError(
-                "Duracion no valida."
-            )
+            raise ValueError("Duracion no valida.")
 
         entorno = os.environ.copy()
         entorno["DURACION"] = duracion
 
-        subprocess.run(
-            [sys.executable, "main.py"],
-            env=entorno,
-            check=True
-        )
-
+        ejecutar_python("main.py", entorno=entorno)
         return
 
-    # ======================================
-    # CORAZON 3D
-    # ======================================
+    # NUEVO GENERADOR 2D
+    if modo == "2d_general":
+        generar_2d()
+        return
 
     if modo in (
         "3d_prueba",
@@ -416,39 +375,23 @@ def ejecutar_generador():
             "escena_blender.py",
             argumentos
         )
-
         return
-
-    # ======================================
-    # CEREBRO - RENDER POR PARTES
-    # ======================================
 
     if modo == "cerebro_parte":
-
         renderizar_parte_cerebro()
-
         return
 
-    # ======================================
-    # CEREBRO - ENSAMBLAJE
-    # ======================================
-
     if modo == "cerebro_ensamblar":
-
         ensamblar_cerebro()
-
         return
 
     if modo == "cerebro_3d":
-
         raise RuntimeError(
             "Usa el flujo dividido de GitHub Actions "
             "para generar el cerebro."
         )
 
-    raise ValueError(
-        "Modo de generacion no valido."
-    )
+    raise ValueError("Modo de generacion no valido.")
 
 
 # ==========================================
@@ -456,6 +399,4 @@ def ejecutar_generador():
 # ==========================================
 
 if __name__ == "__main__":
-
     ejecutar_generador()
-
