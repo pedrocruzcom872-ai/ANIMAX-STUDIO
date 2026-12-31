@@ -5,10 +5,18 @@ import unicodedata
 # ==========================================
 # ANIMAX STUDIO
 # PLANIFICADOR INTELIGENTE DE ESCENAS
-# VERSION 4.0
+# VERSION 5.0
 # ==========================================
 
-VERSION = "4.0"
+VERSION = "5.0"
+
+TIPOS_PRODUCCION = (
+    "animacion_2d",
+    "animacion_3d",
+    "documental",
+    "educativo",
+    "imagen"
+)
 
 
 # ==========================================
@@ -81,6 +89,25 @@ def detectar_tipo_produccion(tema):
             return tipo
 
     return "educativo"
+
+
+# ==========================================
+# VALIDAR TIPO DE PRODUCCION
+# ==========================================
+
+def validar_tipo_produccion(tipo):
+
+    if tipo is None or str(tipo).strip() == "":
+        return None
+
+    tipo = normalizar_texto(tipo)
+
+    if tipo not in TIPOS_PRODUCCION:
+        raise ValueError(
+            "Tipo de produccion no valido: " + tipo
+        )
+
+    return tipo
 
 
 # ==========================================
@@ -491,7 +518,7 @@ def distribuir_duracion(escenas, duracion_total):
 # CREAR PLAN DE PRODUCCION
 # ==========================================
 
-def crear_plan(tema, duracion):
+def crear_plan(tema, duracion, tipo_produccion=None):
 
     tema = str(tema).strip()
 
@@ -517,7 +544,12 @@ def crear_plan(tema, duracion):
 
     categoria = obtener_categoria(subtema)
 
-    tipo_produccion = detectar_tipo_produccion(tema)
+    tipo_produccion = validar_tipo_produccion(
+        tipo_produccion
+    )
+
+    if tipo_produccion is None:
+        tipo_produccion = detectar_tipo_produccion(tema)
 
     escenas = obtener_escenas_categoria(
         tema,
@@ -563,7 +595,7 @@ def mostrar_plan(plan):
 
     print("             ANIMAX STUDIO")
 
-    print("       PLANIFICADOR INTELIGENTE 4.0")
+    print("       PLANIFICADOR INTELIGENTE 5.0")
 
     print("=" * 55)
 
@@ -612,7 +644,7 @@ def mostrar_plan(plan):
 
 def main():
 
-    print("\nANIMAX STUDIO - PLANIFICADOR 4.0")
+    print("\nANIMAX STUDIO - PLANIFICADOR 5.0")
 
     tema = input(
         "\nDescribe el video que quieres crear: "
@@ -622,11 +654,16 @@ def main():
         "Duracion del video (5-60 segundos): "
     )
 
+    tipo = input(
+        "Tipo de produccion (deja vacio para automatico): "
+    )
+
     try:
 
         plan = crear_plan(
             tema,
-            duracion
+            duracion,
+            tipo or None
         )
 
         mostrar_plan(plan)
