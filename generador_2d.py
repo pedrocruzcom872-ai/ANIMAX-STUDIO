@@ -13,10 +13,10 @@ from planificador_escenas import (
 
 # ==========================================
 # ANIMAX STUDIO - GENERADOR 2D
-# VERSION 4.0
+# VERSION 5.0
 # ==========================================
 
-VERSION = "4.0"
+VERSION = "5.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -81,6 +81,35 @@ def crear_fondo(color_superior, color_inferior):
 
 
 # ==========================================
+# UTILIDAD: BRILLO
+# ==========================================
+
+def agregar_brillo(imagen, caja, color, desenfoque=45):
+
+    capa = Image.new(
+        "RGBA",
+        (WIDTH, HEIGHT),
+        (0, 0, 0, 0)
+    )
+
+    draw = ImageDraw.Draw(capa)
+
+    draw.ellipse(
+        caja,
+        fill=color
+    )
+
+    capa = capa.filter(
+        ImageFilter.GaussianBlur(desenfoque)
+    )
+
+    return Image.alpha_composite(
+        imagen,
+        capa
+    )
+
+
+# ==========================================
 # VISUAL: ESPACIO
 # ==========================================
 
@@ -93,7 +122,7 @@ def escena_espacio(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    for i in range(130):
+    for i in range(150):
 
         x = (i * 173 + 37) % WIDTH
         y = (i * 97 + 19) % HEIGHT
@@ -120,7 +149,9 @@ def escena_planetas(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    radio = 115 + int(5 * math.sin(t * 2))
+    radio = 115 + int(
+        5 * math.sin(t * 2)
+    )
 
     draw.ellipse(
         (
@@ -165,6 +196,77 @@ def escena_planetas(t):
 
 
 # ==========================================
+# VISUAL: SISTEMA SOLAR
+# ==========================================
+
+def escena_sistema_solar(t):
+
+    imagen = escena_espacio(t)
+
+    draw = ImageDraw.Draw(imagen)
+
+    centro_x = 640
+    centro_y = 355
+
+    draw.ellipse(
+        (centro_x - 65, centro_y - 65,
+         centro_x + 65, centro_y + 65),
+        fill=(255, 175, 35, 255),
+        outline=(255, 235, 130, 255),
+        width=5
+    )
+
+    draw.ellipse(
+        (centro_x - 95, centro_y - 95,
+         centro_x + 95, centro_y + 95),
+        outline=(255, 170, 50, 70),
+        width=8
+    )
+
+    planetas = [
+        (115, 115, (150, 140, 125)),
+        (165, 150, (220, 175, 90)),
+        (220, 190, (60, 135, 230)),
+        (280, 230, (190, 85, 55)),
+        (350, 285, (210, 175, 125)),
+    ]
+
+    for i, (rx, ry, color) in enumerate(planetas):
+
+        angulo = t * (0.45 / (i + 1)) + i
+
+        x = centro_x + int(rx * math.cos(angulo))
+        y = centro_y + int(ry * math.sin(angulo))
+
+        draw.ellipse(
+            (
+                centro_x - rx,
+                centro_y - ry,
+                centro_x + rx,
+                centro_y + ry
+            ),
+            outline=(100, 160, 220, 100),
+            width=2
+        )
+
+        radio = 10 + i * 4
+
+        draw.ellipse(
+            (
+                x - radio,
+                y - radio,
+                x + radio,
+                y + radio
+            ),
+            fill=color,
+            outline=(230, 230, 255, 180),
+            width=2
+        )
+
+    return imagen
+
+
+# ==========================================
 # VISUAL: ESTRELLAS
 # ==========================================
 
@@ -177,7 +279,7 @@ def escena_estrellas(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    for i in range(45):
+    for i in range(65):
 
         x = (i * 139 + 50) % WIDTH
         y = (i * 83 + 70) % HEIGHT
@@ -201,16 +303,88 @@ def escena_estrellas(t):
         350
     )
 
+    imagen = agregar_brillo(
+        imagen,
+        (
+            centro[0] - 140,
+            centro[1] - 140,
+            centro[0] + 140,
+            centro[1] + 140
+        ),
+        (255, 130, 30, 100),
+        60
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
     draw.ellipse(
         (
-            centro[0] - 100,
-            centro[1] - 100,
-            centro[0] + 100,
-            centro[1] + 100
+            centro[0] - 85,
+            centro[1] - 85,
+            centro[0] + 85,
+            centro[1] + 85
         ),
         fill=(255, 150, 50, 255),
-        outline=(255, 220, 130, 255),
+        outline=(255, 230, 140, 255),
         width=5
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: GALAXIA
+# ==========================================
+
+def escena_galaxia(t):
+
+    imagen = escena_espacio(t)
+
+    centro_x = 640
+    centro_y = 350
+
+    capa = Image.new(
+        "RGBA",
+        (WIDTH, HEIGHT),
+        (0, 0, 0, 0)
+    )
+
+    draw = ImageDraw.Draw(capa)
+
+    for i in range(180):
+
+        angulo = i * 2.4 + t * 0.25
+        radio = 25 + (i % 60) * 4
+
+        x = centro_x + math.cos(angulo) * radio
+        y = centro_y + math.sin(angulo) * radio * 0.48
+
+        tamano = 2 + i % 4
+
+        draw.ellipse(
+            (
+                x - tamano,
+                y - tamano,
+                x + tamano,
+                y + tamano
+            ),
+            fill=(150, 180, 255, 220)
+        )
+
+    capa = capa.filter(
+        ImageFilter.GaussianBlur(0.5)
+    )
+
+    imagen = Image.alpha_composite(
+        imagen,
+        capa
+    )
+
+    imagen = agregar_brillo(
+        imagen,
+        (590, 300, 690, 400),
+        (180, 150, 255, 100),
+        45
     )
 
     return imagen
@@ -253,7 +427,10 @@ def escena_dinosaurios(t):
         fill=(65, 105, 55, 255)
     )
 
-    movimiento = int(12 * math.sin(t * 3))
+    movimiento = int(
+        12 * math.sin(t * 3)
+    )
+
     cuerpo_y = 410 + movimiento
 
     draw.polygon(
@@ -305,7 +482,9 @@ def escena_dinosaurios(t):
         fill=(15, 20, 15, 255)
     )
 
-    paso = int(10 * math.sin(t * 5))
+    paso = int(
+        10 * math.sin(t * 5)
+    )
 
     draw.rectangle(
         (
@@ -365,26 +544,11 @@ def escena_corazon(t):
 
         puntos.append((px, py))
 
-    glow = Image.new(
-        "RGBA",
-        (WIDTH, HEIGHT),
-        (0, 0, 0, 0)
-    )
-
-    gd = ImageDraw.Draw(glow)
-
-    gd.ellipse(
-        (390, 160, 890, 600),
-        fill=(255, 0, 50, 90)
-    )
-
-    glow = glow.filter(
-        ImageFilter.GaussianBlur(65)
-    )
-
-    imagen = Image.alpha_composite(
+    imagen = agregar_brillo(
         imagen,
-        glow
+        (390, 160, 890, 600),
+        (255, 0, 50, 90),
+        65
     )
 
     draw = ImageDraw.Draw(imagen)
@@ -393,6 +557,252 @@ def escena_corazon(t):
         puntos,
         fill=(190, 20, 55, 255),
         outline=(255, 100, 120, 255)
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: CEREBRO
+# ==========================================
+
+def escena_cerebro(t):
+
+    imagen = crear_fondo(
+        (18, 12, 35),
+        (65, 25, 65)
+    )
+
+    pulso = 5 * math.sin(t * 2)
+
+    imagen = agregar_brillo(
+        imagen,
+        (390, 160, 890, 600),
+        (225, 125, 155, 85),
+        65
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    # Silueta principal
+
+    draw.ellipse(
+        (
+            420,
+            205 + pulso,
+            860,
+            570 + pulso
+        ),
+        fill=(205, 145, 155, 255),
+        outline=(255, 205, 210, 255),
+        width=6
+    )
+
+    # Hemisferios
+
+    draw.ellipse(
+        (
+            440,
+            220 + pulso,
+            645,
+            550 + pulso
+        ),
+        fill=(220, 160, 170, 255),
+        outline=(255, 215, 220, 255),
+        width=3
+    )
+
+    draw.ellipse(
+        (
+            635,
+            220 + pulso,
+            840,
+            550 + pulso
+        ),
+        fill=(190, 130, 150, 255),
+        outline=(245, 200, 210, 255),
+        width=3
+    )
+
+    # Surcos cerebrales
+
+    for i in range(6):
+
+        x = 465 + i * 30
+
+        draw.arc(
+            (
+                x,
+                245 + pulso,
+                x + 85,
+                420 + pulso
+            ),
+            30,
+            300,
+            fill=(125, 70, 100, 255),
+            width=5
+        )
+
+        x2 = 650 + i * 25
+
+        draw.arc(
+            (
+                x2,
+                245 + pulso,
+                x2 + 85,
+                420 + pulso
+            ),
+            30,
+            300,
+            fill=(125, 70, 100, 255),
+            width=5
+        )
+
+    # Cerebelo
+
+    draw.ellipse(
+        (680, 480, 820, 590),
+        fill=(175, 115, 135, 255),
+        outline=(235, 190, 200, 255),
+        width=4
+    )
+
+    # Tronco encefalico
+
+    draw.rounded_rectangle(
+        (610, 490, 680, 625),
+        radius=25,
+        fill=(190, 130, 145, 255),
+        outline=(240, 195, 200, 255),
+        width=4
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: PULMONES
+# ==========================================
+
+def escena_pulmones(t):
+
+    imagen = crear_fondo(
+        (10, 20, 40),
+        (30, 55, 90)
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    respiracion = 1 + 0.035 * math.sin(t * 2)
+
+    draw.rounded_rectangle(
+        (615, 125, 665, 365),
+        radius=18,
+        fill=(190, 210, 220, 255),
+        outline=(235, 245, 255, 255),
+        width=4
+    )
+
+    draw.line(
+        (640, 330, 500, 430),
+        fill=(190, 210, 220, 255),
+        width=24
+    )
+
+    draw.line(
+        (640, 330, 780, 430),
+        fill=(190, 210, 220, 255),
+        width=24
+    )
+
+    draw.ellipse(
+        (
+            340 - int(20 * respiracion),
+            300,
+            630 + int(20 * respiracion),
+            640
+        ),
+        fill=(185, 80, 120, 255),
+        outline=(255, 165, 190, 255),
+        width=5
+    )
+
+    draw.ellipse(
+        (
+            650 - int(20 * respiracion),
+            300,
+            940 + int(20 * respiracion),
+            640
+        ),
+        fill=(185, 80, 120, 255),
+        outline=(255, 165, 190, 255),
+        width=5
+    )
+
+    draw.line(
+        (640, 365, 640, 560),
+        fill=(220, 220, 230, 255),
+        width=15
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: CUERPO HUMANO
+# ==========================================
+
+def escena_cuerpo_humano(t):
+
+    imagen = crear_fondo(
+        (10, 20, 40),
+        (35, 40, 75)
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    draw.ellipse(
+        (555, 90, 725, 260),
+        fill=(205, 165, 135, 255),
+        outline=(255, 220, 190, 255),
+        width=5
+    )
+
+    draw.rounded_rectangle(
+        (500, 245, 780, 590),
+        radius=85,
+        fill=(65, 125, 190, 255),
+        outline=(160, 220, 255, 255),
+        width=5
+    )
+
+    draw.line(
+        (515, 290, 365, 510),
+        fill=(205, 165, 135, 255),
+        width=55
+    )
+
+    draw.line(
+        (765, 290, 915, 510),
+        fill=(205, 165, 135, 255),
+        width=55
+    )
+
+    draw.line(
+        (585, 565, 555, 690),
+        fill=(205, 165, 135, 255),
+        width=65
+    )
+
+    draw.line(
+        (695, 565, 725, 690),
+        fill=(205, 165, 135, 255),
+        width=65
+    )
+
+    draw.ellipse(
+        (605, 300, 675, 370),
+        fill=(200, 40, 65, 255)
     )
 
     return imagen
@@ -542,7 +952,9 @@ def escena_tecnologia(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    pulso = int(10 * math.sin(t * 3))
+    pulso = int(
+        10 * math.sin(t * 3)
+    )
 
     draw.rounded_rectangle(
         (430, 180, 850, 540),
@@ -583,7 +995,7 @@ def escena_tecnologia(t):
 
 
 # ==========================================
-# VISUAL: HISTORIA
+# VISUAL: HISTORIA Y CIVILIZACIONES
 # ==========================================
 
 def escena_historia(t):
@@ -631,6 +1043,150 @@ def escena_historia(t):
 
 
 # ==========================================
+# VISUAL: PIRAMIDES EGIPCIAS
+# ==========================================
+
+def escena_egipto(t):
+
+    imagen = crear_fondo(
+        (210, 135, 65),
+        (90, 55, 35)
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    draw.ellipse(
+        (950, 70, 1080, 200),
+        fill=(255, 220, 130, 255)
+    )
+
+    draw.polygon(
+        [
+            (180, 580),
+            (440, 230),
+            (700, 580)
+        ],
+        fill=(210, 165, 95, 255),
+        outline=(255, 220, 160, 255)
+    )
+
+    draw.polygon(
+        [
+            (600, 580),
+            (850, 310),
+            (1100, 580)
+        ],
+        fill=(180, 135, 75, 255),
+        outline=(240, 195, 125, 255)
+    )
+
+    draw.rectangle(
+        (0, 580, WIDTH, HEIGHT),
+        fill=(165, 115, 65, 255)
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: CIVILIZACION MAYA
+# ==========================================
+
+def escena_maya(t):
+
+    imagen = crear_fondo(
+        (45, 105, 95),
+        (15, 45, 50)
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    draw.rectangle(
+        (330, 450, 950, 630),
+        fill=(105, 135, 90, 255)
+    )
+
+    for nivel in range(4):
+
+        ancho = 500 - nivel * 100
+        x = 640 - ancho // 2
+        y = 450 - nivel * 75
+
+        draw.rectangle(
+            (x, y, x + ancho, y + 75),
+            fill=(125, 150, 100, 255),
+            outline=(205, 195, 130, 255),
+            width=3
+        )
+
+    draw.rectangle(
+        (590, 370, 690, 450),
+        fill=(50, 75, 65, 255)
+    )
+
+    draw.rectangle(
+        (0, 630, WIDTH, HEIGHT),
+        fill=(35, 90, 55, 255)
+    )
+
+    return imagen
+
+
+# ==========================================
+# VISUAL: DINOSAURIO Y HABITAT
+# ==========================================
+
+def escena_habitat(t):
+
+    imagen = crear_fondo(
+        (110, 185, 210),
+        (80, 135, 75)
+    )
+
+    draw = ImageDraw.Draw(imagen)
+
+    draw.ellipse(
+        (920, 70, 1060, 210),
+        fill=(255, 215, 105, 255)
+    )
+
+    draw.polygon(
+        [
+            (0, 450),
+            (220, 250),
+            (460, 470),
+            (700, 220),
+            (950, 460),
+            (1280, 280),
+            (1280, 720),
+            (0, 720)
+        ],
+        fill=(70, 120, 75, 255)
+    )
+
+    draw.rectangle(
+        (0, 520, WIDTH, HEIGHT),
+        fill=(50, 105, 55, 255)
+    )
+
+    for i in range(8):
+
+        x = i * 175 + 20
+
+        draw.rectangle(
+            (x, 400, x + 25, 600),
+            fill=(75, 55, 35, 255)
+        )
+
+        draw.ellipse(
+            (x - 60, 340, x + 85, 460),
+            fill=(30, 105, 50, 255)
+        )
+
+    return imagen
+
+
+# ==========================================
 # VISUAL GENERAL
 # ==========================================
 
@@ -662,62 +1218,54 @@ def escena_general(t):
 
 
 # ==========================================
-# ELEGIR VISUAL DE CADA ESCENA
+# BIBLIOTECA DE VISUALES
 # ==========================================
 
 def obtener_visual(visual, categoria, t):
 
     biblioteca = {
 
-        "presentacion": escena_general,
-        "concepto": escena_general,
-        "desarrollo": escena_general,
+        # Anatomia
 
-        "vista_espacial": escena_espacio,
+        "corazon": escena_corazon,
+        "cerebro": escena_cerebro,
+        "pulmones": escena_pulmones,
+        "cuerpo_humano": escena_cuerpo_humano,
+
+        # Universo
+
+        "espacio": escena_espacio,
+        "planetas": escena_sistema_solar,
         "estrellas": escena_estrellas,
-        "planetas_galaxias": escena_planetas,
-        "cierre_espacial": escena_espacio,
+        "galaxias": escena_galaxia,
 
-        "mundo_prehistorico": escena_dinosaurios,
-        "dinosaurios": escena_dinosaurios,
-        "habitat_prehistorico": escena_naturaleza,
+        # Dinosaurios
 
-        "superficie_oceanica": escena_oceano,
-        "vida_marina": escena_oceano,
-        "profundidades": escena_oceano,
-        "cierre_oceanico": escena_oceano,
+        "dinosaurio": escena_dinosaurios,
+        "habitat": escena_habitat,
 
-        "presentacion_anatomica": escena_corazon,
-        "estructura_anatomica": escena_corazon,
-        "funcion_anatomica": escena_corazon,
-        "cierre_anatomico": escena_corazon,
+        # Historia
 
-        "presentacion_cientifica": escena_general,
+        "historia": escena_historia,
+        "egipto": escena_egipto,
+        "maya": escena_maya,
+
+        # Otros
+
+        "oceano": escena_oceano,
+        "naturaleza": escena_naturaleza,
+        "tecnologia": escena_tecnologia,
+
+        # Generales
+
         "observacion": escena_general,
-        "proceso_cientifico": escena_tecnologia,
-        "cierre_cientifico": escena_general,
-
-        "paisaje_natural": escena_naturaleza,
-        "biodiversidad": escena_naturaleza,
-        "ecosistema": escena_naturaleza,
-        "cierre_natural": escena_naturaleza,
-
-        "presentacion_tecnologica": escena_tecnologia,
-        "componentes": escena_tecnologia,
-        "funcionamiento_tecnologico": escena_tecnologia,
-        "cierre_tecnologico": escena_tecnologia,
-
-        "epoca_historica": escena_historia,
-        "origen_historico": escena_historia,
-        "desarrollo_historico": escena_historia,
-        "cierre_historico": escena_historia,
-
+        "proceso": escena_tecnologia,
         "cierre": escena_general
+
     }
 
     funcion = biblioteca.get(
-        visual,
-        None
+        visual
     )
 
     if funcion is None:
@@ -732,7 +1280,7 @@ def obtener_visual(visual, categoria, t):
             funcion = escena_oceano
 
         elif categoria == "anatomia":
-            funcion = escena_corazon
+            funcion = escena_cuerpo_humano
 
         elif categoria == "naturaleza":
             funcion = escena_naturaleza
@@ -750,79 +1298,77 @@ def obtener_visual(visual, categoria, t):
 
 
 # ==========================================
-# APLICAR MOVIMIENTO
+# MOVIMIENTOS DE CAMARA
 # ==========================================
 
 def aplicar_movimiento(imagen, movimiento, t):
 
-    if movimiento == "entrada_animada":
+    if movimiento in (
+        "acercamiento",
+        "desplazamiento",
+        "movimiento",
+        "orbita",
+        "rotacion",
+        "alejamiento",
+        "pulso"
+    ):
 
-        desplazamiento = int(
-            18 * abs(math.sin(t * 2))
-        )
+        desplazamiento_x = 0
+        desplazamiento_y = 0
 
-        capa = Image.new(
-            "RGBA",
-            (WIDTH, HEIGHT),
-            (0, 0, 0, 0)
-        )
+        if movimiento == "acercamiento":
 
-        capa_draw = ImageDraw.Draw(capa)
+            desplazamiento_x = int(
+                8 * math.sin(t * 1.5)
+            )
 
-        capa_draw.rectangle(
-            (0, 0, WIDTH, desplazamiento),
-            fill=(0, 0, 0, 15)
-        )
+        elif movimiento == "desplazamiento":
 
-        return Image.alpha_composite(
-            imagen,
-            capa
-        )
+            desplazamiento_x = int(
+                12 * math.sin(t * 1.2)
+            )
 
-    if movimiento == "aparicion_progresiva":
+        elif movimiento == "movimiento":
 
-        brillo = int(
-            8 * abs(math.sin(t * 2))
-        )
+            desplazamiento_y = int(
+                8 * math.sin(t * 2)
+            )
 
-        capa = Image.new(
-            "RGBA",
-            (WIDTH, HEIGHT),
-            (0, 0, 0, brillo)
-        )
+        elif movimiento == "orbita":
 
-        return Image.alpha_composite(
-            imagen,
-            capa
-        )
+            desplazamiento_x = int(
+                10 * math.cos(t * 1.5)
+            )
 
-    if movimiento == "movimiento_dinamico":
+            desplazamiento_y = int(
+                7 * math.sin(t * 1.5)
+            )
 
-        desplazamiento = int(
-            8 * math.sin(t * 2)
-        )
+        elif movimiento == "rotacion":
+
+            desplazamiento_x = int(
+                6 * math.sin(t * 2)
+            )
+
+        elif movimiento == "alejamiento":
+
+            desplazamiento_y = int(
+                5 * math.cos(t)
+            )
+
+        elif movimiento == "pulso":
+
+            desplazamiento_y = int(
+                5 * math.sin(t * 3)
+            )
 
         return imagen.transform(
             (WIDTH, HEIGHT),
             Image.Transform.AFFINE,
-            (1, 0, desplazamiento, 0, 1, 0)
-        )
-
-    if movimiento == "transicion_final":
-
-        oscurecer = int(
-            12 * abs(math.sin(t))
-        )
-
-        capa = Image.new(
-            "RGBA",
-            (WIDTH, HEIGHT),
-            (0, 0, 0, oscurecer)
-        )
-
-        return Image.alpha_composite(
-            imagen,
-            capa
+            (
+                1, 0, desplazamiento_x,
+                0, 1, desplazamiento_y
+            )
         )
 
     return imagen
@@ -836,12 +1382,12 @@ def renderizar_escena(t, escena, categoria):
 
     visual = escena.get(
         "visual",
-        "presentacion"
+        "observacion"
     )
 
     movimiento = escena.get(
         "movimiento",
-        "entrada_animada"
+        "acercamiento"
     )
 
     imagen = obtener_visual(
@@ -863,10 +1409,12 @@ def renderizar_escena(t, escena, categoria):
         "ANIMAX STUDIO"
     )
 
+    # Titulo
+
     draw.rounded_rectangle(
-        (35, 30, 900, 115),
+        (35, 30, 1000, 115),
         radius=18,
-        fill=(0, 0, 0, 175)
+        fill=(0, 0, 0, 190)
     )
 
     draw.text(
@@ -876,10 +1424,12 @@ def renderizar_escena(t, escena, categoria):
         stroke_width=1
     )
 
+    # Marca
+
     draw.rounded_rectangle(
         (35, HEIGHT - 75, 300, HEIGHT - 25),
         radius=12,
-        fill=(0, 0, 0, 155)
+        fill=(0, 0, 0, 175)
     )
 
     draw.text(
@@ -936,6 +1486,7 @@ def generar_video(tema, duracion):
     mostrar_plan(plan)
 
     escenas = plan["escenas"]
+
     categoria = plan["categoria"]
 
     def generar_fotograma(t):
@@ -978,6 +1529,7 @@ def generar_video(tema, duracion):
     print("GENERACION COMPLETADA")
     print("Version:", VERSION)
     print("Tema:", tema)
+    print("Categoria:", categoria)
     print("Escenas:", len(escenas))
     print("Archivo:", salida)
     print("================================")
