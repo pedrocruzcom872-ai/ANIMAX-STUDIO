@@ -8,15 +8,16 @@ from moviepy import VideoClip
 
 from planificador_escenas import (
     crear_plan,
-    mostrar_plan
+    mostrar_plan,
+    validar_tipo_produccion
 )
 
 # ==========================================
 # ANIMAX STUDIO - GENERADOR 2D
-# VERSION 5.0
+# VERSION 5.1
 # ==========================================
 
-VERSION = "5.0"
+VERSION = "5.1"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -38,13 +39,28 @@ def obtener_configuracion():
         os.environ.get("ANIMAX_DURACION", "10")
     )
 
+    tipo_produccion = os.environ.get(
+        "ANIMAX_TIPO_PRODUCCION",
+        "animacion_2d"
+    ).strip().lower()
+
     if not tema:
         raise ValueError("Debes indicar un tema.")
 
     if not 5 <= duracion <= 60:
         raise ValueError("Duracion no valida.")
 
-    return tema, duracion
+    tipo_produccion = validar_tipo_produccion(
+        tipo_produccion
+    )
+
+    if tipo_produccion != "animacion_2d":
+        raise ValueError(
+            "Este generador actualmente solo produce animaciones 2D. "
+            "Los otros motores siguen en desarrollo."
+        )
+
+    return tema, duracion, tipo_produccion
 
 
 # ==========================================
@@ -1471,7 +1487,7 @@ def obtener_escena_actual(t, escenas):
 # GENERAR VIDEO
 # ==========================================
 
-def generar_video(tema, duracion):
+def generar_video(tema, duracion, tipo_produccion):
 
     os.makedirs(
         "videos",
@@ -1480,7 +1496,8 @@ def generar_video(tema, duracion):
 
     plan = crear_plan(
         tema,
-        duracion
+        duracion,
+        tipo_produccion
     )
 
     mostrar_plan(plan)
@@ -1529,6 +1546,7 @@ def generar_video(tema, duracion):
     print("GENERACION COMPLETADA")
     print("Version:", VERSION)
     print("Tema:", tema)
+    print("Tipo:", tipo_produccion)
     print("Categoria:", categoria)
     print("Escenas:", len(escenas))
     print("Archivo:", salida)
@@ -1541,14 +1559,16 @@ def generar_video(tema, duracion):
 
 if __name__ == "__main__":
 
-    tema, duracion = obtener_configuracion()
+    tema, duracion, tipo_produccion = obtener_configuracion()
 
     print("ANIMAX STUDIO")
     print("Version:", VERSION)
     print("Tema:", tema)
     print("Duracion:", duracion)
+    print("Tipo:", tipo_produccion)
 
     generar_video(
         tema,
-        duracion
+        duracion,
+        tipo_produccion
     )
