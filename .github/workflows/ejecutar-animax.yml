@@ -19,6 +19,18 @@ on:
           - cerebro_prueba
           - cerebro_3d
 
+      tipo_produccion:
+        description: "Tipo de produccion ANIMAX"
+        required: true
+        default: educativo
+        type: choice
+        options:
+          - animacion_2d
+          - animacion_3d
+          - documental
+          - educativo
+          - imagen
+
       duracion:
         description: "Duracion para videos 2D"
         required: true
@@ -29,13 +41,13 @@ on:
           - "10"
 
       tema:
-        description: "Tema para la animacion 2D general"
+        description: "Tema del contenido"
         required: false
         default: "El universo"
         type: string
 
       duracion_general:
-        description: "Duracion de la animacion general"
+        description: "Duracion de la produccion general"
         required: true
         default: "10"
         type: choice
@@ -82,9 +94,10 @@ jobs:
       - name: Ejecutar motor central
         env:
           ANIMAX_MODO: ${{ inputs.modo }}
-          DURACION: ${{ inputs.duracion }}
           ANIMAX_TEMA: ${{ inputs.tema }}
           ANIMAX_DURACION: ${{ inputs.duracion_general }}
+          ANIMAX_TIPO_PRODUCCION: ${{ inputs.tipo_produccion }}
+          DURACION: ${{ inputs.duracion }}
         run: python motor_animax.py
 
       - name: Comprobar los 48 fotogramas del cerebro
