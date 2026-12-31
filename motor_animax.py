@@ -4,18 +4,47 @@ import sys
 import shutil
 import subprocess
 
-VERSION = "1.7"
+VERSION = "1.8"
+
+TIPOS_PRODUCCION = (
+    "animacion_2d",
+    "animacion_3d",
+    "documental",
+    "educativo",
+    "imagen"
+)
+
 
 # ==========================================
 # ANIMAX STUDIO - MOTOR CENTRAL
 # ==========================================
 
 def mostrar_menu():
+
     print("================================")
     print("       ANIMAX STUDIO")
     print("       MOTOR CENTRAL")
     print("================================")
     print("Version:", VERSION)
+
+
+# ==========================================
+# LEER TIPO DE PRODUCCION
+# ==========================================
+
+def obtener_tipo_produccion():
+
+    tipo = os.environ.get(
+        "ANIMAX_TIPO_PRODUCCION",
+        "educativo"
+    ).strip().lower()
+
+    if tipo not in TIPOS_PRODUCCION:
+        raise ValueError(
+            "Tipo de produccion no valido: " + tipo
+        )
+
+    return tipo
 
 
 # ==========================================
@@ -283,7 +312,7 @@ def ensamblar_cerebro():
 
 
 # ==========================================
-# NUEVO GENERADOR GENERAL 2D
+# GENERADOR GENERAL 2D
 # ==========================================
 
 def generar_2d():
@@ -298,18 +327,29 @@ def generar_2d():
         "10"
     )
 
+    tipo = obtener_tipo_produccion()
+
     if not tema.strip():
         raise ValueError("Debes indicar un tema.")
+
+    if tipo != "animacion_2d":
+        raise RuntimeError(
+            "El modo 2d_general necesita el tipo "
+            "'animacion_2d'. Los otros motores todavia "
+            "estan en desarrollo."
+        )
 
     entorno = os.environ.copy()
 
     entorno["ANIMAX_TEMA"] = tema
     entorno["ANIMAX_DURACION"] = duracion
+    entorno["ANIMAX_TIPO_PRODUCCION"] = tipo
 
     print("================================")
     print("ANIMAX STUDIO - GENERADOR 2D")
     print("Tema:", tema)
     print("Duracion:", duracion)
+    print("Tipo:", tipo)
     print("================================")
 
     ejecutar_python(
@@ -352,11 +392,12 @@ def ejecutar_generador():
         ejecutar_python("main.py", entorno=entorno)
         return
 
-    # NUEVO GENERADOR 2D
+    # GENERADOR GENERAL 2D
     if modo == "2d_general":
         generar_2d()
         return
 
+    # SISTEMA 3D DEL CORAZON
     if modo in (
         "3d_prueba",
         "3d_preview",
