@@ -12,6 +12,7 @@ on:
         options:
           - prueba
           - 2d
+          - 2d_general
           - 3d_prueba
           - 3d_preview
           - 3d_completo
@@ -27,11 +28,25 @@ on:
           - "5"
           - "10"
 
-jobs:
+      tema:
+        description: "Tema para la animacion 2D general"
+        required: false
+        default: "El universo"
+        type: string
 
-  # ========================================
-  # MODOS ANTERIORES Y PRUEBA CORTA
-  # ========================================
+      duracion_general:
+        description: "Duracion de la animacion general"
+        required: true
+        default: "10"
+        type: choice
+        options:
+          - "5"
+          - "10"
+          - "15"
+          - "30"
+          - "60"
+
+jobs:
 
   generar:
     if: ${{ inputs.modo != 'cerebro_3d' }}
@@ -68,11 +83,9 @@ jobs:
         env:
           ANIMAX_MODO: ${{ inputs.modo }}
           DURACION: ${{ inputs.duracion }}
+          ANIMAX_TEMA: ${{ inputs.tema }}
+          ANIMAX_DURACION: ${{ inputs.duracion_general }}
         run: python motor_animax.py
-
-      # ======================================
-      # COMPROBAR PRUEBA CORTA DEL CEREBRO
-      # ======================================
 
       - name: Comprobar los 48 fotogramas del cerebro
         if: ${{ inputs.modo == 'cerebro_prueba' }}
@@ -108,11 +121,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # ======================================
-      # GUARDAR VIDEO 2D
-      # ======================================
-
-      - name: Guardar video 2D
+      - name: Guardar video 2D anterior
         if: ${{ inputs.modo == '2d' }}
         uses: actions/upload-artifact@v4
         with:
@@ -121,9 +130,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # ======================================
-      # GUARDAR PRUEBA DEL CORAZON
-      # ======================================
+      - name: Guardar animacion 2D general
+        if: ${{ inputs.modo == '2d_general' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANIMAX-VIDEO-2D-GENERAL
+          path: videos/ANIMAX_2D_FINAL.mp4
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Guardar prueba 3D
         if: ${{ inputs.modo == '3d_prueba' }}
@@ -134,10 +148,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # ======================================
-      # GUARDAR VISTA PREVIA DEL CORAZON
-      # ======================================
-
       - name: Guardar vista previa 3D
         if: ${{ inputs.modo == '3d_preview' }}
         uses: actions/upload-artifact@v4
@@ -147,10 +157,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # ======================================
-      # GUARDAR CORAZON COMPLETO
-      # ======================================
-
       - name: Guardar video 3D completo
         if: ${{ inputs.modo == '3d_completo' }}
         uses: actions/upload-artifact@v4
@@ -159,10 +165,6 @@ jobs:
           path: videos/ANIMAX_corazon_cinematico.mp4
           if-no-files-found: error
           retention-days: 7
-
-  # ========================================
-  # RENDER DEL CEREBRO - TRES PARTES
-  # ========================================
 
   renderizar_cerebro:
     if: ${{ inputs.modo == 'cerebro_3d' }}
@@ -224,10 +226,6 @@ jobs:
           path: videos/frames/ANIMAX_cerebro_*.png
           if-no-files-found: error
           retention-days: 1
-
-  # ========================================
-  # REUNIR PARTES Y PRODUCIR VIDEO FINAL
-  # ========================================
 
   ensamblar_cerebro:
     if: ${{ inputs.modo == 'cerebro_3d' }}
