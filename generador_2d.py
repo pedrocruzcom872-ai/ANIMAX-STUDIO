@@ -1,15 +1,22 @@
+
 import os
 import math
 import numpy as np
+
 from PIL import Image, ImageDraw, ImageFilter
 from moviepy import VideoClip
 
+from planificador_escenas import (
+    crear_plan,
+    mostrar_plan
+)
+
 # ==========================================
 # ANIMAX STUDIO - GENERADOR 2D
-# VERSION 2.0
+# VERSION 3.0
 # ==========================================
 
-VERSION = "2.0"
+VERSION = "3.0"
 
 WIDTH = 1280
 HEIGHT = 720
@@ -35,9 +42,7 @@ def obtener_configuracion():
         raise ValueError("Debes indicar un tema.")
 
     if not 5 <= duracion <= 60:
-        raise ValueError(
-            "La duracion debe estar entre 5 y 60 segundos."
-        )
+        raise ValueError("Duracion no valida.")
 
     return tema, duracion
 
@@ -111,7 +116,7 @@ def crear_fondo(color_superior, color_inferior):
 
 
 # ==========================================
-# UNIVERSO
+# ESCENA UNIVERSO
 # ==========================================
 
 def escena_universo(t):
@@ -123,7 +128,6 @@ def escena_universo(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    # Estrellas
     for i in range(100):
 
         x = (i * 173 + 37) % WIDTH
@@ -138,40 +142,31 @@ def escena_universo(t):
             fill=(brillo, brillo, 255, 255)
         )
 
-    # Planeta central
-    centro_x = 640
-    centro_y = 365
-
     pulso = 1 + 0.025 * math.sin(t * 2)
-
     radio = int(105 * pulso)
 
     draw.ellipse(
         (
-            centro_x - radio,
-            centro_y - radio,
-            centro_x + radio,
-            centro_y + radio
+            640 - radio,
+            365 - radio,
+            640 + radio,
+            365 + radio
         ),
         fill=(40, 90, 190, 255),
         outline=(120, 190, 255, 255),
         width=5
     )
 
-    # Superficie del planeta
     draw.ellipse(
-        (centro_x - 55, centro_y - 45,
-         centro_x + 10, centro_y + 15),
+        (585, 320, 650, 380),
         fill=(65, 150, 210, 255)
     )
 
     draw.ellipse(
-        (centro_x + 15, centro_y + 25,
-         centro_x + 55, centro_y + 55),
+        (655, 390, 695, 420),
         fill=(30, 65, 145, 255)
     )
 
-    # Orbita
     orbita = Image.new(
         "RGBA",
         (WIDTH, HEIGHT),
@@ -186,16 +181,14 @@ def escena_universo(t):
         width=3
     )
 
-    imagen = Image.alpha_composite(
+    return Image.alpha_composite(
         imagen,
         orbita
     )
 
-    return imagen
-
 
 # ==========================================
-# DINOSAURIOS
+# ESCENA DINOSAURIOS
 # ==========================================
 
 def escena_dinosaurios(t):
@@ -207,13 +200,11 @@ def escena_dinosaurios(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    # Sol
     draw.ellipse(
         (930, 80, 1070, 220),
         fill=(255, 205, 90, 255)
     )
 
-    # Montañas
     draw.polygon(
         [
             (0, 480),
@@ -228,18 +219,14 @@ def escena_dinosaurios(t):
         fill=(75, 110, 85, 255)
     )
 
-    # Suelo
     draw.rectangle(
         (0, 510, WIDTH, HEIGHT),
         fill=(65, 105, 55, 255)
     )
 
-    # Dinosaurio estilizado
     movimiento = int(12 * math.sin(t * 3))
-
     cuerpo_y = 410 + movimiento
 
-    # Cola
     draw.polygon(
         [
             (460, cuerpo_y),
@@ -249,14 +236,12 @@ def escena_dinosaurios(t):
         fill=(45, 105, 65, 255)
     )
 
-    # Cuerpo
     draw.ellipse(
         (380, cuerpo_y - 100,
          770, cuerpo_y + 100),
         fill=(55, 135, 75, 255)
     )
 
-    # Cuello
     draw.polygon(
         [
             (670, cuerpo_y - 70),
@@ -267,21 +252,18 @@ def escena_dinosaurios(t):
         fill=(55, 135, 75, 255)
     )
 
-    # Cabeza
     draw.ellipse(
         (745, cuerpo_y - 225,
          900, cuerpo_y - 130),
         fill=(65, 150, 85, 255)
     )
 
-    # Ojo
     draw.ellipse(
         (850, cuerpo_y - 200,
          870, cuerpo_y - 180),
         fill=(15, 20, 15, 255)
     )
 
-    # Patas
     paso = int(10 * math.sin(t * 5))
 
     draw.rectangle(
@@ -300,7 +282,7 @@ def escena_dinosaurios(t):
 
 
 # ==========================================
-# CORAZON HUMANO ESTILIZADO
+# ESCENA CORAZON
 # ==========================================
 
 def escena_corazon(t):
@@ -309,8 +291,6 @@ def escena_corazon(t):
         (25, 5, 20),
         (65, 5, 30)
     )
-
-    draw = ImageDraw.Draw(imagen)
 
     pulso = 1 + 0.09 * math.sin(
         t * math.pi * 2
@@ -336,7 +316,6 @@ def escena_corazon(t):
 
         puntos.append((px, py))
 
-    # Resplandor
     glow = Image.new(
         "RGBA",
         (WIDTH, HEIGHT),
@@ -371,7 +350,7 @@ def escena_corazon(t):
 
 
 # ==========================================
-# OCEANO
+# ESCENA OCEANO
 # ==========================================
 
 def escena_oceano(t):
@@ -383,7 +362,6 @@ def escena_oceano(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    # Rayos de luz
     for i in range(7):
 
         x = i * 200 - 100
@@ -398,7 +376,6 @@ def escena_oceano(t):
             fill=(80, 220, 255, 25)
         )
 
-    # Burbujas
     for i in range(30):
 
         x = (i * 113) % WIDTH
@@ -421,7 +398,6 @@ def escena_oceano(t):
             width=2
         )
 
-    # Peces
     for i in range(5):
 
         x = (
@@ -450,7 +426,6 @@ def escena_oceano(t):
             fill=(10, 20, 35, 255)
         )
 
-    # Arena
     draw.rectangle(
         (0, 650, WIDTH, HEIGHT),
         fill=(180, 145, 90, 255)
@@ -472,7 +447,6 @@ def escena_general(t):
 
     draw = ImageDraw.Draw(imagen)
 
-    # Ondas animadas
     for i in range(8):
 
         radio = 50 + i * 35 + int(t * 12)
@@ -492,41 +466,70 @@ def escena_general(t):
 
 
 # ==========================================
-# CREAR ESCENA
+# ELEGIR VISUAL
 # ==========================================
 
-def crear_escena(t, tema):
+def obtener_visual(categoria, t):
 
-    tipo = identificar_tema(tema)
+    if categoria == "universo":
+        return escena_universo(t)
 
-    if tipo == "universo":
-        imagen = escena_universo(t)
+    if categoria == "dinosaurios":
+        return escena_dinosaurios(t)
 
-    elif tipo == "dinosaurios":
-        imagen = escena_dinosaurios(t)
+    if categoria == "oceano":
+        return escena_oceano(t)
 
-    elif tipo == "corazon":
-        imagen = escena_corazon(t)
+    if categoria == "anatomia":
+        return escena_corazon(t)
 
-    elif tipo == "oceano":
-        imagen = escena_oceano(t)
+    return escena_general(t)
 
-    else:
-        imagen = escena_general(t)
+
+# ==========================================
+# RENDERIZAR ESCENA DEL PLAN
+# ==========================================
+
+def renderizar_escena(t, escena, categoria):
+
+    imagen = obtener_visual(
+        categoria,
+        t
+    )
 
     draw = ImageDraw.Draw(imagen)
 
-    # Titulo
-    titulo = tema[:55]
+    tipo = escena["tipo"]
+
+    if tipo == "introduccion":
+
+        titulo = escena["titulo"]
+
+    elif tipo == "explicacion":
+
+        titulo = "¿QUE ES?"
+
+    elif tipo == "desarrollo":
+
+        titulo = "DESCUBRE MAS"
+
+    else:
+
+        titulo = "ANIMAX STUDIO"
+
+    draw.rounded_rectangle(
+        (35, 30, 680, 115),
+        radius=18,
+        fill=(0, 0, 0, 145)
+    )
 
     draw.text(
-        (45, 40),
-        titulo,
+        (55, 55),
+        titulo[:55],
         fill=(255, 255, 255, 255),
         stroke_width=1
     )
 
-    # Marca
     draw.text(
         (45, HEIGHT - 55),
         "ANIMAX STUDIO",
@@ -539,15 +542,67 @@ def crear_escena(t, tema):
 
 
 # ==========================================
+# SELECCIONAR ESCENA SEGUN EL TIEMPO
+# ==========================================
+
+def obtener_escena_actual(t, escenas):
+
+    tiempo_acumulado = 0
+
+    for escena in escenas:
+
+        limite = (
+            tiempo_acumulado
+            + escena["duracion"]
+        )
+
+        if t < limite:
+
+            return escena, tiempo_acumulado
+
+        tiempo_acumulado = limite
+
+    return escenas[-1], tiempo_acumulado
+
+
+# ==========================================
 # GENERAR VIDEO
 # ==========================================
 
 def generar_video(tema, duracion):
 
-    os.makedirs("videos", exist_ok=True)
+    os.makedirs(
+        "videos",
+        exist_ok=True
+    )
+
+    plan = crear_plan(
+        tema,
+        duracion
+    )
+
+    mostrar_plan(plan)
+
+    escenas = plan["escenas"]
+    categoria = plan["categoria"]
+
+    def generar_fotograma(t):
+
+        escena, inicio = obtener_escena_actual(
+            t,
+            escenas
+        )
+
+        tiempo_local = t - inicio
+
+        return renderizar_escena(
+            tiempo_local,
+            escena,
+            categoria
+        )
 
     clip = VideoClip(
-        lambda t: crear_escena(t, tema),
+        generar_fotograma,
         duration=duracion
     )
 
@@ -570,6 +625,7 @@ def generar_video(tema, duracion):
     print("ANIMAX STUDIO")
     print("GENERACION COMPLETADA")
     print("Tema:", tema)
+    print("Escenas:", len(escenas))
     print("Archivo:", salida)
     print("================================")
 
@@ -585,8 +641,9 @@ if __name__ == "__main__":
     print("ANIMAX STUDIO")
     print("Version:", VERSION)
     print("Tema:", tema)
-    print("Tipo:", identificar_tema(tema))
     print("Duracion:", duracion)
 
-    generar_video(tema, duracion)
-
+    generar_video(
+        tema,
+        duracion
+    )
